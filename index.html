@@ -1,0 +1,27 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ff8a00">
+<link rel="manifest" href="manifest.json"><title>يلا توصيلة</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+body{margin:0;font-family:sans-serif}
+#map{position:fixed;inset:0}
+#box{position:fixed;bottom:0;left:0;right:0;z-index:999;background:#fff;padding:14px;border-radius:18px 18px 0 0;box-shadow:0 -2px 12px rgba(0,0,0,.2)}
+#msg{margin:0 0 10px;font-size:15px}
+button{width:100%;padding:14px;border:0;border-radius:12px;background:#ff8a00;color:#fff;font-size:16px;font-weight:700;margin-top:6px}
+#me{background:#fff;color:#ff8a00;border:1px solid #ff8a00}
+#top{position:fixed;top:12px;left:12px;right:12px;z-index:1000;background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.25);padding:14px 16px;font-size:17px;color:#333}
+#fab{position:fixed;left:12px;bottom:190px;z-index:1000;width:48px;height:48px;border-radius:50%;background:#fff;border:0;box-shadow:0 2px 8px rgba(0,0,0,.3);font-size:22px;padding:0;margin:0}
+#quick{display:flex;gap:10px;margin-bottom:6px}
+#quick button{flex:1;margin:0;background:#fff;color:#ff8a00;border:1px solid #ff8a00;padding:10px}
+</style><link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"></head><body>
+<div id="map"></div>
+<div id="top">إلى أين تريد الذهاب؟</div>
+<button id="fab">📍</button>
+<div id="box"><div id="quick"><button id="home">🏠 البيت</button><button id="work">💼 الشغل</button></div><p id="msg">دوس على الخريطة لتحديد وجهتك</p>
+<button id="me">📍 موقعي</button><button id="go">اطلب سيارة</button></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
+<script src="app.js"></script>
+</body></html>
