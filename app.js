@@ -56,12 +56,3 @@ fetch('https://tiles.openfreemap.org/styles/bright').then(function(r){return r.j
   });
  });
 })();
-fetch('https://tiles.openfreemap.org/styles/bright').then(function(r){return r.json()}).then(function(st){
- st.layers.forEach(function(ly){
-  if(ly.type==='symbol'&&ly.layout&&ly.layout['text-field']&&/shield|ref/.test(ly.id)==false){
-   ly.layout['text-field']=['coalesce',['get','name:ar'],['get','name']];
-  }
- });
- map.eachLayer(function(l){if(l.options&&l.options.style)map.removeLayer(l)});
- L.maplibreGL({style:st}).addTo(map);
-});
