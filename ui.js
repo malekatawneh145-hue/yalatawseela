@@ -1,7 +1,7 @@
 (function(){
  var $=function(i){return document.getElementById(i)};
  var saved={};try{saved=JSON.parse(localStorage.getItem('yl_saved')||'{}')}catch(e){}
- var pinIcon=L.divIcon({className:'',iconSize:[44,44],iconAnchor:[22,40],html:'<div style="font-size:40px;line-height:44px;text-align:center;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))">\U0001F4CD</div>'});
+ var pinIcon=L.divIcon({className:'',iconSize:[44,44],iconAnchor:[22,40],html:'<div style="font-size:40px;line-height:44px;text-align:center;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))">&#x1F4CD;</div>'});
  var dest=null,me=null,meAcc=null,pending=null;
  function setDest(ll){
   if(dest)dest.setLatLng(ll);else dest=L.marker(ll,{icon:pinIcon}).addTo(map);
