@@ -49,11 +49,19 @@
   });
   box.style.display='block';
  }
- function search(){
-  var v=$('q').value.trim();if(!v)return;
-  var HOODS=[
+   var HOODS=[
    {n:'باب السباع',c:'حمص',lat:34.7200,lon:36.7186}
   ];
+ fetch('hoods.json').then(function(r){return r.json()}).then(function(d){d.forEach(function(h){if(!HOODS.some(function(x){return x.n===h.n&&x.c===h.c}))HOODS.push(h)})});
+ var nz=function(s){return s.replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/(^|\s)ال/g,'$1').replace(/^حي\s+/,'').trim()};
+ $('q').addEventListener('input',function(){
+  var k=nz($('q').value);
+  var l=k.length<2?[]:HOODS.filter(function(h){return nz(h.n).indexOf(k)>-1}).slice(0,8).map(function(h){return {display_name:h.n+'، '+h.c,lat:h.lat,lon:h.lon}});
+  if(l.length)show(l);else box.style.display='none';
+ });
+ function search(){
+  var v=$('q').value.trim();if(!v)return;
+
   var norm=function(s){return s.replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/(^|\s)ال/g,'$1').replace(/^حي\s+/,'').replace(/\s+حمص$/,'').trim()};
   var k=norm(v);
   var local=k.length<3?[]:HOODS.filter(function(h){return norm(h.n).indexOf(k)>-1}).map(function(h){return {display_name:h.n+'، '+h.c,lat:h.lat,lon:h.lon}});
