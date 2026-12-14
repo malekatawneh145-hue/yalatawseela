@@ -21,6 +21,7 @@
   navigator.geolocation.getCurrentPosition(function(p){
    var ll=[p.coords.latitude,p.coords.longitude];
    map.setView(ll,16);
+   setPick(ll);pick.value='موقعي الحالي';
    if(me){me.setLatLng(ll);meAcc.setLatLng(ll).setRadius(p.coords.accuracy)}
    else{
     meAcc=L.circle(ll,{radius:p.coords.accuracy,color:'#1a73e8',weight:1,fillOpacity:.12}).addTo(map);
@@ -44,23 +45,38 @@
    d.style.cssText='padding:12px 14px;border-bottom:1px solid #eee';
    var parts=r.display_name.split(',');
    d.innerHTML='<b>'+parts[0]+'</b><br><span style="color:#6b6b70;font-size:13px">'+parts.slice(1,3).join('،')+'</span>';
-   d.onclick=function(){box.style.display='none';go([+r.lat,+r.lon],true)};
+   d.onclick=function(){box.style.display='none';active.value=parts[0];var ll=[+r.lat,+r.lon];if(active===pick){setPick(ll);map.setView(ll,16)}else go(ll,true)};
    box.appendChild(d);
   });
-  box.style.display='block';
+  box.style.top=(card.getBoundingClientRect().bottom+6)+'px';box.style.display='block';
  }
-   var HOODS=[
+   var pick=document.createElement('input'),pickM=null,active=$('q'),card=$('q').parentNode;
+ pick.type='search';pick.placeholder='🟢 من وين؟';
+ pick.style.cssText='flex:0 0 100%;width:100%;box-sizing:border-box;border:0;border-bottom:1px solid #eee;outline:0;background:transparent;font:inherit;padding:8px 4px';
+ card.style.flexWrap='wrap';card.style.height='auto';card.insertBefore(pick,card.firstChild);
+ $('q').placeholder='🔴 لوين رايح؟';
+ pick.addEventListener('focus',function(){active=pick;pick.select()});
+ $('q').addEventListener('focus',function(){active=$('q')});
+ pick.addEventListener('keydown',function(e){if(e.key==='Enter')search()});
+ function setPick(ll){
+  window.pickupLatLng=ll;
+  if(pickM){pickM.setLatLng(ll);return}
+  pickM=L.marker(ll,{draggable:true,icon:L.divIcon({className:'',iconSize:[22,22],iconAnchor:[11,11],html:'<div style="width:14px;height:14px;border-radius:50%;background:#1a9e4b;border:4px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4)"></div>'})}).addTo(map);
+  pickM.on('dragend',function(){var p=pickM.getLatLng();window.pickupLatLng=[p.lat,p.lng];pick.value='مكان محدد ع الخريطة'});
+ }
+ var HOODS=[
    {n:'باب السباع',c:'حمص',lat:34.7200,lon:36.7186}
   ];
  fetch('hoods.json').then(function(r){return r.json()}).then(function(d){d.forEach(function(h){if(!HOODS.some(function(x){return x.n===h.n&&x.c===h.c}))HOODS.push(h)})});
  var nz=function(s){return s.replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/(^|\s)ال/g,'$1').replace(/^حي\s+/,'').trim()};
- $('q').addEventListener('input',function(){
-  var k=nz($('q').value);
+ var onType=function(){active=this;
+  var k=nz(this.value);
   var l=k.length<2?[]:HOODS.filter(function(h){return nz(h.n).indexOf(k)>-1}).slice(0,8).map(function(h){return {display_name:h.n+'، '+h.c,lat:h.lat,lon:h.lon}});
   if(l.length)show(l);else box.style.display='none';
- });
+ };
+ $('q').addEventListener('input',onType);pick.addEventListener('input',onType);
  function search(){
-  var v=$('q').value.trim();if(!v)return;
+  var v=active.value.trim();if(!v)return;
 
   var norm=function(s){return s.replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/(^|\s)ال/g,'$1').replace(/^حي\s+/,'').replace(/\s+حمص$/,'').trim()};
   var k=norm(v);
@@ -71,4 +87,5 @@
  }
  $('q').addEventListener('keydown',function(e){if(e.key==='Enter')search()});
  map.on('movestart',function(){box.style.display='none'});
+ $('fab').onclick();
 })();
