@@ -50,6 +50,13 @@
  }
  function search(){
   var v=$('q').value.trim();if(!v)return;
+  var HOODS=[
+   {n:'باب السباع',c:'حمص',lat:34.7200,lon:36.7186}
+  ];
+  var norm=function(s){return s.replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/(^|\s)ال/g,'$1').replace(/^حي\s+/,'').replace(/\s+حمص$/,'').trim()};
+  var k=norm(v);
+  var local=k.length<3?[]:HOODS.filter(function(h){return norm(h.n).indexOf(k)>-1}).map(function(h){return {display_name:h.n+'، '+h.c,lat:h.lat,lon:h.lon}});
+  if(local.length){show(local);return;}
   $('msg').textContent='جاري البحث...';
   fetch('https://nominatim.openstreetmap.org/search?format=json&accept-language=ar&limit=6&viewbox=35.7,37.3,42.4,32.3&bounded=1&q='+encodeURIComponent(v)).then(function(r){return r.json()}).then(show).catch(function(){$('msg').textContent='تعذّر البحث، تأكد من الإنترنت'});
  }
