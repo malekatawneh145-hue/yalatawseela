@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تسجيل الدخول</title>
+<style>
+body{font-family:sans-serif;padding:20px;max-width:400px;margin:auto}
+input,button{width:100%;padding:12px;margin:6px 0;font-size:16px;box-sizing:border-box}
+#msg{color:#c00;min-height:24px}
+</style>
+</head>
+<body>
+<h2>تسجيل الدخول</h2>
+<input id="name" placeholder="الاسم (للتسجيل الجديد فقط)">
+<input id="phone" placeholder="رقم الهاتف (للتسجيل الجديد فقط)" type="tel">
+<input id="email" placeholder="الإيميل" type="email">
+<input id="pass" placeholder="كلمة السر (6 أحرف على الأقل)" type="password">
+<button id="in">دخول</button>
+<button id="up">حساب جديد</button>
+<div id="msg"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="db.js"></script>
+<script>
+function $(i){return document.getElementById(i)}
+function err(e){
+  var m=e.message||'';
+  if(m==='confirm_email_on')m='تأكيد الإيميل شغّال بـ Supabase، أطفئه';
+  if(m.indexOf('Invalid login')>-1)m='الإيميل أو كلمة السر غلط';
+  if(m.indexOf('already registered')>-1)m='الإيميل مسجّل، اضغط دخول';
+  $('msg').textContent=m;
+}
+$('in').onclick=function(){
+  DB.signIn($('email').value.trim(),$('pass').value)
+   .then(function(){location.href='index.html'}).catch(err);
+};
+$('up').onclick=function(){
+  DB.signUp($('email').value.trim(),$('pass').value,$('name').value.trim(),$('phone').value.trim())
+   .then(function(){location.href='index.html'}).catch(err);
+};
+</script>
+</body>
+</html>
