@@ -32,10 +32,27 @@
   if(saved[k]){go(saved[k],true);return}
   pending=k;$('msg').textContent='دوس على الخريطة لحفظ مكان '+(k==='home'?'البيت':'الشغل');
  }});
- $('q').addEventListener('keydown',function(e){
-  if(e.key!=='Enter')return;
-  fetch('https://nominatim.openstreetmap.org/search?format=json&countrycodes=sy&accept-language=ar&limit=1&q='+encodeURIComponent(this.value)).then(function(r){return r.json()}).then(function(r){
-   if(r[0])go([+r[0].lat,+r[0].lon],true);else $('msg').textContent='ما لقيت المكان';
+ var box=document.createElement('div');
+ box.style.cssText='position:fixed;z-index:1001;left:12px;right:12px;top:max(70px,calc(env(safe-area-inset-top) + 66px));background:#fff;border-radius:14px;box-shadow:0 4px 16px rgba(0,0,0,.2);display:none;max-height:45vh;overflow:auto;font:500 15px Cairo,sans-serif';
+ document.body.appendChild(box);
+ function show(list){
+  box.innerHTML='';
+  if(!list.length){box.style.display='none';$('msg').textContent='ما لقيت المكان';return}
+  list.forEach(function(r){
+   var d=document.createElement('div');
+   d.style.cssText='padding:12px 14px;border-bottom:1px solid #eee';
+   var parts=r.display_name.split(',');
+   d.innerHTML='<b>'+parts[0]+'</b><br><span style="color:#6b6b70;font-size:13px">'+parts.slice(1,3).join('،')+'</span>';
+   d.onclick=function(){box.style.display='none';go([+r.lat,+r.lon],true)};
+   box.appendChild(d);
   });
- });
+  box.style.display='block';
+ }
+ function search(){
+  var v=$('q').value.trim();if(!v)return;
+  $('msg').textContent='جاري البحث...';
+  fetch('https://nominatim.openstreetmap.org/search?format=json&accept-language=ar&limit=6&viewbox=35.7,37.3,42.4,32.3&bounded=1&q='+encodeURIComponent(v)).then(function(r){return r.json()}).then(show).catch(function(){$('msg').textContent='تعذّر البحث، تأكد من الإنترنت'});
+ }
+ $('q').addEventListener('keydown',function(e){if(e.key==='Enter')search()});
+ map.on('movestart',function(){box.style.display='none'});
 })();
