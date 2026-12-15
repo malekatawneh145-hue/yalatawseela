@@ -22,7 +22,8 @@
   function login() {
     view('🚕 يلا توصيله',
       inp('e', 'الإيميل', 'email') + inp('p', 'كلمة السر', 'password')
-      + '<button class="p" id="go">دخول</button><button id="new">إنشاء حساب جديد</button>');
+      + '<button class="p" id="go">دخول</button><button id="new">إنشاء حساب جديد</button><button id="fg" style="border:none">نسيت كلمة السر؟</button>');
+    $('fg').onclick = forgot;
     $('go').onclick = async function () {
       var r = await sb.auth.signInWithPassword({ email: $('e').value.trim(), password: $('p').value });
       if (r.error) msg(r.error.message.indexOf('not confirmed') > -1 ? 'اضغط رابط التأكيد اللي وصلك على الإيميل أول' : 'الإيميل أو كلمة السر غلط');
@@ -58,6 +59,44 @@
     };
   }
 
+
+  function forgot() {
+    view('نسيت كلمة السر',
+      '<p style="text-align:center">اكتب إيميلك وبنبعتلك رابط</p>'
+      + inp('e', 'الإيميل', 'email')
+      + '<button class="p" id="go">إرسال الرابط</button><button id="back">رجوع</button>');
+    $('back').onclick = login;
+    $('go').onclick = async function () {
+      var em = $('e').value.trim();
+      if (!em) return msg('اكتب الإيميل');
+      msg('جاري الإرسال...', true);
+      var r = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname });
+      if (r.error) return msg(r.error.message);
+      view('تأكد من إيميلك 📧',
+        '<p style="text-align:center;line-height:1.8">إذا الإيميل مسجّل بعتنا رابط على<br><b>' + em + '</b><br>اضغطه وحط كلمة السر الجديدة.<br><small>إذا ما وصل شوف مجلد Spam</small></p>'
+        + '<button id="back">رجوع لتسجيل الدخول</button>');
+      $('back').onclick = login;
+    };
+  }
+
+  function newpass() {
+    box.style.display = 'flex';
+    view('كلمة السر الجديدة',
+      inp('p1', 'كلمة السر الجديدة (6 أحرف على الأقل)', 'password') + inp('p2', 'تأكيد كلمة السر', 'password')
+      + '<button class="p" id="go">حفظ</button>');
+    $('go').onclick = async function () {
+      var a = $('p1').value, b = $('p2').value;
+      if (a.length < 6) return msg('كلمة السر لازم 6 أحرف على الأقل');
+      if (a !== b) return msg('كلمتا السر غير متطابقتين');
+      var r = await sb.auth.updateUser({ password: a });
+      if (r.error) return msg(r.error.message);
+      recovering = false;
+      box.style.display = 'none';
+    };
+  }
+
+  var recovering = false;
+
   function sent(em) {
     view('تأكد من إيميلك 📧',
       '<p style="text-align:center;line-height:1.8">بعتنا رابط تأكيد على<br><b>' + em + '</b><br>اضغط الرابط وراح يرجعك للموقع وتدخل تلقائي.<br><small>إذا ما وصل شوف مجلد Spam</small></p>'
@@ -66,10 +105,11 @@
   }
 
   sb.auth.onAuthStateChange(function (ev, session) {
-    if (session) box.style.display = 'none';
+    if (ev === 'PASSWORD_RECOVERY') { recovering = true; newpass(); return; }
+    if (session && !recovering) box.style.display = 'none';
   });
 
   sb.auth.getSession().then(function (r) {
-    if (r.data.session) box.style.display = 'none'; else login();
+    if (r.data.session) { if (!recovering) box.style.display = 'none'; } else login();
   });
 })();
