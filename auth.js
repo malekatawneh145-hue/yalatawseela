@@ -19,6 +19,8 @@
     box.innerHTML = '<div class="w"><h2>' + title + '</h2>' + html + '<div class="m" id="m"></div></div>';
   }
 
+  function uncover() { var c = document.getElementById('cvr'); if (c) c.remove(); }
+
   function login() {
     view('🚕 يلا توصيله',
       inp('e', 'الإيميل', 'email') + inp('p', 'كلمة السر', 'password')
@@ -111,5 +113,6 @@
 
   sb.auth.getSession().then(function (r) {
     if (r.data.session) { if (!recovering) box.style.display = 'none'; } else login();
+    uncover();
   });
 })();
