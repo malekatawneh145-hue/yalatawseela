@@ -1,3 +1,3 @@
 maplibregl.setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.2.3/mapbox-gl-rtl-text.min.js',null,true);
 var map=L.map('map').setView([33.5138,36.2765],13);
-(function(){var K='المفتاح_الجديد';var s=document.createElement('script');s.src='https://unpkg.com/leaflet.gridlayer.googlemutant@0.14.1/dist/Leaflet.GoogleMutant.js';s.onload=function(){window.__gmInit=function(){L.gridLayer.googleMutant({type:'roadmap'}).addTo(map)};var g=document.createElement('script');g.src='https://maps.googleapis.com/maps/api/js?key='+K+'&language=ar&callback=__gmInit';document.head.appendChild(g)};document.head.appendChild(s)})();
+L.maplibreGL({style:'https://tiles.openfreemap.org/styles/bright'}).addTo(map);
