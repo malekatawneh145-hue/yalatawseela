@@ -62,6 +62,33 @@
   }
 
 
+  function sent(em) {
+    view('أدخل رمز التأكيد 📩',
+      '<p style="text-align:center;line-height:1.8">بعتنا رمز التأكيد على<br><b>' + em + '</b><br><small>إذا ما وصل شوف مجلد Spam</small></p>'
+      + inp('otp', 'الرمز', 'text')
+      + '<button class="p" id="go">تأكيد</button>'
+      + '<button id="resend">إعادة إرسال الرمز</button>'
+      + '<button id="back">رجوع لتسجيل الدخول</button>');
+    var o = $('otp');
+    o.setAttribute('inputmode', 'numeric');
+    o.setAttribute('maxlength', '8');
+    o.setAttribute('autocomplete', 'one-time-code');
+    $('back').onclick = login;
+    $('go').onclick = async function () {
+      var t = o.value.replace(/\s/g, '');
+      if (!t) return msg('اكتب الرمز');
+      msg('جاري التحقق...', true);
+      var r = await sb.auth.verifyOtp({ email: em, token: t, type: 'signup' });
+      if (r.error) return msg('الرمز غلط أو منتهي، جرّب مرة ثانية');
+      box.style.display = 'none';
+    };
+    $('resend').onclick = async function () {
+      var r = await sb.auth.resend({ type: 'signup', email: em });
+      if (r.error) return msg(r.error.message);
+      msg('أرسلنا رمز جديد', true);
+    };
+  }
+
   function forgot() {
     view('نسيت كلمة السر',
       '<p style="text-align:center">اكتب إيميلك وبنبعتلك رابط</p>'
@@ -99,7 +126,7 @@
 
   var recovering = false;
 
-  function sent(em) {
+  function sentOld(em) {
     view('تأكد من إيميلك 📧',
       '<p style="text-align:center;line-height:1.8">بعتنا رابط تأكيد على<br><b>' + em + '</b><br>اضغط الرابط وراح يرجعك للموقع وتدخل تلقائي.<br><small>إذا ما وصل شوف مجلد Spam</small></p>'
       + '<button id="back">رجوع لتسجيل الدخول</button>');
