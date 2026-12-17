@@ -36,13 +36,13 @@
 
       var payload={
         customer_id:c.id,
-        pickup_name:(p&&p.value)||'نقطة الانطلاق',
+        pickup_name:(p&&p.value)||'موقعي الحالي (GPS)',
         pickup_lat:from.lat,
         pickup_lng:from.lng,
         dest_name:noDest?'بدون وجهة محددة':((q&&q.value)||'الوجهة'),
-        dest_lat:to?to.lat:null,
-        dest_lng:to?to.lng:null,
-        price:noDest?null:(window.tripPrice||null)
+        dest_lat:to?to.lat:from.lat,
+        dest_lng:to?to.lng:from.lng,
+        price:noDest?0:(window.tripPrice||0)
       };
 
       var o=await sb.from('orders').insert(payload);

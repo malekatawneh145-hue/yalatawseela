@@ -2,7 +2,6 @@
   var $=function(i){return document.getElementById(i);};
   var saved={};try{saved=JSON.parse(localStorage.getItem('yl_saved')||'{}')}catch(e){}
 
-  // دبوس سادة لنقطة الانطلاق
   window.createPickupIcon=function(){
     return L.divIcon({
       className:'',
@@ -12,7 +11,6 @@
     });
   };
 
-  // دبوس بعلم لنقطة الوصول
   window.createDestIcon=function(){
     return L.divIcon({
       className:'',
@@ -29,14 +27,16 @@
       window.destLatLng=null;
       return;
     }
-    if(dest)dest.setLatLng(ll);
-    else dest=L.marker(ll,{draggable:true,icon:window.createDestIcon()}).addTo(window.map);
+    var lat=ll.lat!==undefined?ll.lat:ll[0];
+    var lng=ll.lng!==undefined?ll.lng:ll[1];
+    if(dest)dest.setLatLng([lat,lng]);
+    else dest=L.marker([lat,lng],{draggable:true,icon:window.createDestIcon()}).addTo(window.map);
     dest.off('dragend').on('dragend',function(){
       var p=dest.getLatLng();
       window.destLatLng=[p.lat,p.lng];
       if($('q'))$('q').value=p.lat.toFixed(5)+', '+p.lng.toFixed(5);
     });
-    window.destLatLng=[ll.lat||ll[0],ll.lng||ll[1]];
+    window.destLatLng=[lat,lng];
     if($('msg'))$('msg').textContent='تم تحديد الوجهة ✅';
   };
 
@@ -65,16 +65,20 @@
         window._mapSelectTarget=null;
         return;
       }
-      window.setDest(ll);
     });
   }
 
-  if($('fab'))$('fab').onclick=function(){
-    if($('msg'))$('msg').textContent='جاري تحديد موقعك...';
+  function locateMe(silent){
+    if(!navigator.geolocation)return;
+    if(!silent&&$('msg'))$('msg').textContent='جاري تحديد موقعك...';
     navigator.geolocation.getCurrentPosition(function(p){
       var ll=[p.coords.latitude,p.coords.longitude];
       if(window.map)window.map.setView(ll,16);
       window.setPick(ll);
+      var pickEl=$('pickupInput');
+      if(pickEl&&!pickEl.value){
+        pickEl.value='موقعي الحالي (GPS)';
+      }
       if(window.map){
         if(me){me.setLatLng(ll);meAcc.setLatLng(ll).setRadius(p.coords.accuracy)}
         else{
@@ -82,11 +86,13 @@
           me=L.circleMarker(ll,{radius:9,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(window.map);
         }
       }
-      if($('msg'))$('msg').textContent='تم تحديد موقعك الحالي';
+      if($('msg'))$('msg').textContent='تم تحديد موقعك الحالي تلقائياً';
     },function(){
-      if($('msg'))$('msg').textContent='تعذر تحديد موقعك، تأكد من تفعيل الموقع';
+      if(!silent&&$('msg'))$('msg').textContent='تعذر تحديد موقعك، تأكد من تفعيل الموقع';
     },{enableHighAccuracy:true,timeout:15000});
-  };
+  }
+
+  if($('fab'))$('fab').onclick=function(){locateMe(false);};
 
   ['home','work'].forEach(function(k){
     if($(k))$(k).onclick=function(){
@@ -118,11 +124,13 @@
         box.style.display='none';
         var ll=[+r.lat,+r.lon];
         if(activeInput){activeInput.value=parts[0];}
-        if(activeInput===window._pickInput){
+        if(activeInput===window._pickInput||activeInput.id==='dpick'){
           window.setPick(ll);
+          if(window._pickInput)window._pickInput.value=parts[0];
           if(window.map)window.map.setView(ll,16);
         }else{
           go(ll,true);
+          if($('q'))$('q').value=parts[0];
         }
       };
       box.appendChild(d);
@@ -197,5 +205,6 @@
   $('q').addEventListener('keydown',function(e){if(e.key==='Enter')window.runSearch($('q'));});
   pick.addEventListener('keydown',function(e){if(e.key==='Enter')window.runSearch(pick);});
   if(window.map)window.map.on('movestart',function(){window.hideSuggestions();});
-  if($('fab'))$('fab').addEventListener('click',function(){});
+
+  setTimeout(function(){locateMe(true);}, 800);
 })();
