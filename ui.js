@@ -49,7 +49,7 @@
    box.appendChild(d);
   });
   box.style.top=(card.getBoundingClientRect().bottom+6)+'px';box.style.display='block';
- }
+pick.style.display='none'; }
    var pick=document.createElement('input'),pickM=null,active=$('q'),card=$('q').parentNode;
  pick.type='search';pick.placeholder='من أين؟';
  pick.style.cssText='flex:0 0 100%;width:100%;box-sizing:border-box;border:0;border-bottom:1px solid #eee;outline:0;background:transparent;font:inherit;padding:8px 4px';
