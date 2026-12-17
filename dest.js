@@ -3,7 +3,7 @@ var css=document.createElement('style');
 css.textContent='#dest{display:none;position:fixed;inset:0;z-index:99999;background:#fff;direction:rtl;font-family:Cairo,sans-serif}#dest .h{display:flex;align-items:center;justify-content:space-between;padding:max(14px,env(safe-area-inset-top)) 18px 14px;font:700 20px Cairo}#dest .h b{flex:1;text-align:center}#dest .c{background:#f2f3f3;padding:14px 18px 20px;border-radius:0 0 22px 22px;box-shadow:0 4px 10px rgba(0,0,0,.1)}#dest .c div{padding:12px 0;font-size:17px}#dest input{width:100%;border:0;background:transparent;font:16px Cairo;outline:0;padding:12px 0}#dest .r{padding:20px 18px;font-size:17px;color:#444;border-bottom:1px solid #e5e5e5}';
 document.head.appendChild(css);
 var o=document.createElement('div');o.id='dest';
-o.innerHTML='<div class="h"><span id="dback" style="font-size:26px">&#8594;</span><b>إلى أين تريد الذهاب؟</b><span style="width:26px"></span></div><div class="c"><div>موقعك الحالي</div><input id="dq" placeholder="ادخل عنوان الوصول"></div><div class="r" id="dmap">حدد موقعك على الخريطة</div><div class="r" id="dskip">لا أريد تحديد عنوان وجهتي</div>';
+o.innerHTML='<div class="h"><span id="dback" style="font-size:26px">&#8594;</span><b>إلى أين تريد الذهاب؟</b><span style="width:26px"></span></div><div class="c"><div>موقعك الحالي</div><input id="dq" placeholder="ادخل موقع بداية الرحلة"></div><div class="r" id="dmap">حدد موقعك على الخريطة</div><div class="r" id="dskip">لا أريد تحديد عنوان وجهتي</div>';
 document.body.appendChild(o);
 var q=document.getElementById('q'),d=document.getElementById('dq');
 function open(e){if(e){e.preventDefault();e.stopPropagation()}q.blur();o.style.display='block';setTimeout(function(){d.focus()},80)}
