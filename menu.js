@@ -1,5 +1,5 @@
 (function () {
-  var O = '#ff8800';
+  var O = '#BD5F5F';
   var css = '#mb{position:fixed;top:12px;left:12px;z-index:9000;width:48px;height:48px;border-radius:14px;border:none;background:' + O + ';color:#fff;font-size:26px;cursor:pointer;display:none}'
     + '#mp{position:fixed;inset:0;z-index:9001;background:rgba(0,0,0,.4);display:none;direction:rtl;font-family:sans-serif}'
     + '#mp .s{position:absolute;top:0;right:0;bottom:0;width:75%;max-width:320px;background:#fff;padding:24px}'

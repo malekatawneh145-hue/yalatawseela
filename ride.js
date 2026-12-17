@@ -13,7 +13,7 @@ var FARE={opening_fee:140,min_fare:200,free_km:2,per_km:140}; function calcFare(
   fetch('https://router.project-osrm.org/route/v1/driving/'+p(a)+';'+p(b)+'?overview=full&geometries=geojson').then(function(r){return r.json()}).then(function(d){
    if(key!==last)return;
    var r=d.routes[0],km=r.distance/1000;
-   window.tripPrice=calcFare(km);window.tripKey=key;line=L.geoJSON(r.geometry,{style:{color:'#ff8a00',weight:5}}).addTo(map);
+   window.tripPrice=calcFare(km);window.tripKey=key;line=L.geoJSON(r.geometry,{style:{color:'#BD5F5F',weight:5}}).addTo(map);
    map.fitBounds(line.getBounds(),{padding:[60,60]});
    info.textContent='🚗 اقتصادي · '+km.toFixed(1)+' كم · '+Math.round(r.duration/60)+' د · '+calcFare(km)+' ل.س · 💵 نقداً';
   }).catch(function(){last='';info.textContent='تعذّر حساب الطريق'});

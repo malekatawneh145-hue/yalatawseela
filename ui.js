@@ -54,7 +54,7 @@
  pick.type='search';pick.placeholder='🟢 من وين؟';
  pick.style.cssText='flex:0 0 100%;width:100%;box-sizing:border-box;border:0;border-bottom:1px solid #eee;outline:0;background:transparent;font:inherit;padding:8px 4px';
  card.style.flexWrap='wrap';card.style.height='auto';card.insertBefore(pick,card.firstChild);
- $('q').placeholder='🔴 لوين رايح؟';
+ $('q').placeholder='🔴 تكرم عينك، لوين؟';
  pick.addEventListener('focus',function(){active=pick;pick.select()});
  $('q').addEventListener('focus',function(){active=$('q')});
  pick.addEventListener('keydown',function(e){if(e.key==='Enter')search()});
