@@ -1,5 +1,5 @@
 (function(){
- var BASE=100, KM=50; /* أسعار تجريبية، غيّرها */
+var FARE={opening_fee:14000,min_fare:20000,free_km:1,per_km:14000}; function calcFare(km){var x=FARE.opening_fee+Math.max(0,km-FARE.free_km)*FARE.per_km;return Math.round(Math.max(x,FARE.min_fare));} if(typeof sb!=="undefined"){sb.from("fare_settings").select("*").eq("id",1).single().then(function(r){if(r.data)FARE=r.data;});}
  var info=document.createElement('div');
  info.style.cssText='text-align:center;font-weight:700;padding:6px';
  var m=document.getElementById('msg');m.parentNode.insertBefore(info,m.nextSibling);
@@ -13,9 +13,9 @@
   fetch('https://router.project-osrm.org/route/v1/driving/'+p(a)+';'+p(b)+'?overview=full&geometries=geojson').then(function(r){return r.json()}).then(function(d){
    if(key!==last)return;
    var r=d.routes[0],km=r.distance/1000;
-   window.tripPrice=Math.round(BASE+KM*km);window.tripKey=key;line=L.geoJSON(r.geometry,{style:{color:'#ff8a00',weight:5}}).addTo(map);
+   window.tripPrice=calcFare(km);window.tripKey=key;line=L.geoJSON(r.geometry,{style:{color:'#ff8a00',weight:5}}).addTo(map);
    map.fitBounds(line.getBounds(),{padding:[60,60]});
-   info.textContent='🚗 اقتصادي · '+km.toFixed(1)+' كم · '+Math.round(r.duration/60)+' د · '+Math.round(BASE+KM*km)+' ل.س · 💵 نقداً';
+   info.textContent='🚗 اقتصادي · '+km.toFixed(1)+' كم · '+Math.round(r.duration/60)+' د · '+calcFare(km)+' ل.س · 💵 نقداً';
   }).catch(function(){last='';info.textContent='تعذّر حساب الطريق'});
  },1000);
 })();
