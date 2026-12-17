@@ -49,11 +49,11 @@
    box.appendChild(d);
   });
   box.style.top=(card.getBoundingClientRect().bottom+6)+'px';box.style.display='block';
-pick.style.display='none'; }
+ }
    var pick=document.createElement('input'),pickM=null,active=$('q'),card=$('q').parentNode;
  pick.type='search';pick.placeholder='من أين؟';
  pick.style.cssText='flex:0 0 100%;width:100%;box-sizing:border-box;border:0;border-bottom:1px solid #eee;outline:0;background:transparent;font:inherit;padding:8px 4px';
- card.style.flexWrap='wrap';card.style.height='auto';card.insertBefore(pick,card.firstChild);
+ card.style.flexWrap='wrap';card.style.height='auto';card.insertBefore(pick,card.firstChild);pick.style.display='none';
  $('q').placeholder='إلى أين؟';
  pick.addEventListener('focus',function(){active=pick;pick.select()});
  $('q').addEventListener('focus',function(){active=$('q')});
