@@ -380,3 +380,49 @@ setTimeout(function(){
     }
   }catch(e){}
 }, 1200);
+
+
+(function(){
+  var $=function(i){return document.getElementById(i);};
+  setTimeout(function(){
+    var quick=$('quick');
+    var goBtn=$('go');
+    if(quick && !document.getElementById('ylSheetBar')){
+      var wrap=document.createElement('div');
+      wrap.id='ylSheetBar';
+      wrap.style.cssText='width:100%;margin-bottom:10px;font-family:Cairo,sans-serif';
+      wrap.innerHTML=''
+        +'<div style="display:flex;gap:10px;margin-bottom:10px">'
+        +'  <button type="button" id="tierCar" style="flex:1;padding:10px 8px;border-radius:12px;border:2px solid #BD5F5F;background:#fff5f5;color:#222;font:700 14px Cairo,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px">'
+        +'    <span style="font-size:20px">🚗</span><span>سيارة</span>'
+        +'  </button>'
+        +'  <button type="button" id="tierEco" style="flex:1;padding:10px 8px;border-radius:12px;border:1.5px solid #e5e7eb;background:#fff;color:#4b5563;font:700 14px Cairo,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px">'
+        +'    <span style="font-size:20px">🚘</span><span>اقتصادي</span>'
+        +'  </button>'
+        +'</div>'
+        +'<div style="display:flex;align-items:center;justify-content:space-between;background:#f9fafb;border:1px solid #eceef2;border-radius:12px;padding:10px 14px">'
+        +'  <div style="display:flex;align-items:center;gap:8px;font:700 14px Cairo,sans-serif;color:#111827">'
+        +'    <span style="font-size:18px">💵</span><span>نقداً</span>'
+        +'  </div>'
+        +'  <div style="display:flex;align-items:center;gap:6px;font:700 14px Cairo,sans-serif;color:#BD5F5F">'
+        +'    <span>💰</span><span id="ylFareVal"></span>'
+        +'  </div>'
+        +'</div>';
+      if(goBtn && goBtn.parentNode===quick)quick.insertBefore(wrap,goBtn);
+      else quick.appendChild(wrap);
+
+      var bCar=document.getElementById('tierCar');
+      var bEco=document.getElementById('tierEco');
+      if(bCar)bCar.onclick=function(){
+        window.selectedTier='standard';
+        bCar.style.border='2px solid #BD5F5F';bCar.style.background='#fff5f5';bCar.style.color='#222';
+        if(bEco){bEco.style.border='1.5px solid #e5e7eb';bEco.style.background='#fff';bEco.style.color='#4b5563';}
+      };
+      if(bEco)bEco.onclick=function(){
+        window.selectedTier='economy';
+        bEco.style.border='2px solid #BD5F5F';bEco.style.background='#fff5f5';bEco.style.color='#222';
+        if(bCar){bCar.style.border='1.5px solid #e5e7eb';bCar.style.background='#fff';bCar.style.color='#4b5563';}
+      };
+    }
+  }, 1000);
+})();
