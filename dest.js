@@ -16,3 +16,4 @@ document.getElementById('dmap').onclick=close;
 document.getElementById('dskip').onclick=close;
 d.addEventListener('keydown',function(e){if(e.key==='Enter'&&d.value.trim()){q.value=d.value;q.dispatchEvent(new Event('input',{bubbles:true}));close()}});
 })();
+document.getElementById('dq').addEventListener('keydown',function(e){var v=this.value;if(e.key==='Enter'&&(v.indexOf('حدد موقعك')>-1||v.indexOf('لا أريد')>-1)){e.stopImmediatePropagation();e.preventDefault();this.value=''}},true);
