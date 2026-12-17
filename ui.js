@@ -329,3 +329,54 @@
   buildSheetControls();
   setTimeout(function(){locateMe(true);}, 800);
 })();
+setTimeout(function(){
+  try{
+    ['home','work'].forEach(function(id){
+      var b=document.getElementById(id);
+      if(b)b.style.display='none';
+    });
+    var quick=document.getElementById('quick');
+    var goBtn=document.getElementById('go');
+    if(quick&&!document.getElementById('ylSheetBar')){
+      var wrap=document.createElement('div');
+      wrap.id='ylSheetBar';
+      wrap.style.cssText='width:100%;margin-bottom:10px;font-family:Cairo,sans-serif';
+      wrap.innerHTML=''
+        +'<div style=\"display:flex;gap:10px;margin-bottom:10px\">'
+        +'  <button type=\"button\" id=\"tierCar\" style=\"flex:1;padding:10px 8px;border-radius:12px;border:2px solid #BD5F5F;background:#fff5f5;color:#222;font:700 14px Cairo,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px\">'
+        +'    <span style=\"font-size:20px\">🚗</span><span>سيارة</span>'
+        +'  </button>'
+        +'  <button type=\"button\" id=\"tierEco\" style=\"flex:1;padding:10px 8px;border-radius:12px;border:1.5px solid #e5e7eb;background:#fff;color:#4b5563;font:700 14px Cairo,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px\">'
+        +'    <span style=\"font-size:20px\">🚘</span><span>اقتصادي</span>'
+        +'  </button>'
+        +'</div>'
+        +'<div style=\"display:flex;align-items:center;justify-content:space-between;background:#f9fafb;border:1px solid #eceef2;border-radius:12px;padding:10px 14px\">'
+        +'  <div style=\"display:flex;align-items:center;gap:8px;font:700 14px Cairo,sans-serif;color:#111827\">'
+        +'    <span style=\"font-size:18px\">💵</span><span>نقداً</span>'
+        +'  </div>'
+        +'  <div style=\"display:flex;align-items:center;gap:6px;font:700 14px Cairo,sans-serif;color:#BD5F5F\">'
+        +'    <span>💰</span><span id=\"ylFareVal\">'+(window.tripPrice?Number(window.tripPrice).toFixed(2):'1.50')+' د.أ</span>'
+        +'  </div>'
+        +'</div>';
+      if(goBtn&&goBtn.parentNode===quick)quick.insertBefore(wrap,goBtn);
+      else quick.appendChild(wrap);
+      var bCar=document.getElementById('tierCar');
+      var bEco=document.getElementById('tierEco');
+      function pickTier(t){
+        window.selectedTier=t;
+        if(bCar&&bEco){
+          bCar.style.border=t==='standard'?'2px solid #BD5F5F':'1.5px solid #e5e7eb';
+          bCar.style.background=t==='standard'?'#fff5f5':'#fff';
+          bEco.style.border=t==='economy'?'2px solid #BD5F5F':'1.5px solid #e5e7eb';
+          bEco.style.background=t==='economy'?'#fff5f5':'#fff';
+        }
+        var fv=document.getElementById('ylFareVal');
+        var p=(typeof window.tripPrice==='number'&&window.tripPrice>0)?window.tripPrice:(t==='economy'?1.2:1.5);
+        window.tripPrice=p;
+        if(fv)fv.textContent=p.toFixed(2)+' د.أ';
+      }
+      if(bCar)bCar.onclick=function(){pickTier('standard');};
+      if(bEco)bEco.onclick=function(){pickTier('economy');};
+    }
+  }catch(e){}
+}, 1200);
