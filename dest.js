@@ -1,54 +1,177 @@
 (function(){
-var css=document.createElement('style');
-css.textContent='#dest{display:none;position:fixed;inset:0;z-index:99999;background:#fff;direction:rtl;font-family:Cairo,sans-serif}#dest .h{display:flex;align-items:center;justify-content:space-between;padding:max(14px,env(safe-area-inset-top)) 18px 14px;font:700 20px Cairo}#dest .h b{flex:1;text-align:center}#dest .c{background:#f2f3f3;padding:14px 18px 20px;border-radius:0 0 22px 22px;box-shadow:0 4px 10px rgba(0,0,0,.1)}#dest .c div{padding:12px 0;font-size:17px}#dest input{width:100%;border:0;background:transparent;font:16px Cairo;outline:0;padding:12px 0}#dest .r{padding:20px 18px;font-size:17px;color:#444;border-bottom:1px solid #e5e5e5}';
-document.head.appendChild(css);
-var o=document.createElement('div');o.id='dest';
-o.innerHTML='<div class="h"><span id="dback" style="font-size:26px">&#8594;</span><b>إلى أين تريد الذهاب؟</b><span style="width:26px"></span></div><div class="c"><div>موقعك الحالي</div><input id="dq" placeholder="ادخل موقع بداية الرحلة"></div><div class="r" id="dmap">حدد موقعك على الخريطة</div><div class="r" id="dskip">لا أريد تحديد عنوان وجهتي</div>';
-document.body.appendChild(o);
-var q=document.getElementById('q'),d=document.getElementById('dq');
-function open(e){if(e){e.preventDefault();e.stopPropagation()}q.blur();o.style.display='block';setTimeout(function(){d.focus()},80)}
-function close(){d.blur();o.style.display='none'}
-q.setAttribute('readonly','');
-q.addEventListener('click',open,true);
-q.addEventListener('focus',open,true);
-document.getElementById('dback').onclick=close;
-document.getElementById('dmap').onclick=close;
-document.getElementById('dskip').onclick=close;
-d.addEventListener('keydown',function(e){if(e.key==='Enter'&&d.value.trim()){q.value=d.value;q.dispatchEvent(new Event('input',{bubbles:true}));close()}});
-})();
-document.getElementById('dq').addEventListener('keydown',function(e){var v=this.value;if(e.key==='Enter'&&(v.indexOf('حدد موقعك')>-1||v.indexOf('لا أريد')>-1)){e.stopImmediatePropagation();e.preventDefault();this.value=''}},true);
-(function(){
-var mode=null,mk=null;
-function hide(){document.getElementById('dest').style.display='none'}
-function toast(t){var d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;top:80px;left:12px;right:12px;z-index:9999;background:#222;color:#fff;padding:12px;border-radius:12px;text-align:center;font:700 15px Cairo;direction:rtl';document.body.appendChild(d);setTimeout(function(){d.remove()},3500)}
-function setP(ll){window.pickupLatLng=[ll.lat,ll.lng];if(!mk){mk=L.marker(ll,{draggable:true,icon:L.divIcon({className:'',iconSize:[22,22],iconAnchor:[11,11],html:'<div style="width:22px;height:22px;border-radius:50%;background:#2a6ef5;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.4)"></div>'})}).addTo(map);mk.on('dragend',function(){var p=mk.getLatLng();window.pickupLatLng=[p.lat,p.lng]})}else{mk.setLatLng(ll)}}
-var cur=document.querySelector('#dest .c div');
-cur.addEventListener('click',function(){hide();mode='pickup';toast('اضغط على الخريطة لتحديد مكان الانطلاق')});
-document.getElementById('dmap').addEventListener('click',function(){mode=null;toast('اضغط على الخريطة لتحديد وجهتك')});
-map.getContainer().addEventListener('click',function(e){if(mode!=='pickup')return;e.stopImmediatePropagation();e.preventDefault();setP(map.mouseEventToLatLng(e));mode=null},true);
-})();
-(function(){
-  var obs = new MutationObserver(function(){
-    var d = document.getElementById('dest');
-    if(!d || d.style.display === 'none' || document.getElementById('clearPickupBtn')) return;
-    var h = d.querySelector('.h');
-    if(!h) return;
-    var btn = document.createElement('button');
-    btn.id = 'clearPickupBtn';
-    btn.type = 'button';
-    btn.textContent = 'تغيير الانطلاق';
-    btn.style.cssText = 'margin-right:auto;background:#fee2e2;color:#b91c1c;border:none;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;';
-    btn.onclick = function(e){
+  var css=document.createElement('style');
+  css.textContent='#dest{display:none;position:fixed;inset:0;z-index:99999;background:#fff;direction:rtl;font-family:Cairo,sans-serif}'+
+    '#dest .h{display:flex;align-items:center;justify-content:space-between;padding:max(14px,env(safe-area-inset-top)) 14px 12px;font:700 18px Cairo;border-bottom:1px solid #eee}'+
+    '#dest .box{margin:12px;padding:12px 14px;border-radius:16px;background:#f5f5f7;box-shadow:0 2px 10px rgba(0,0,0,.08)}'+
+    '#dest .row{display:flex;align-items:center;gap:10px;padding:6px 0}'+
+    '#dest .row input{flex:1;border:0;background:transparent;outline:0;font:500 16px Cairo;color:#1d1d1f;min-width:0}'+
+    '#dest .clr{border:0;background:#fee2e2;color:#b91c1c;border-radius:8px;padding:4px 8px;font:700 12px Cairo;cursor:pointer}'+
+    '#dest .opt{display:flex;align-items:center;gap:10px;padding:14px 16px;font:600 15px Cairo;color:#1d1d1f;border-bottom:1px solid #f0f0f0;cursor:pointer}'+
+    '#dest .opt:active{background:#f7f7f7}'+
+    '#mapPickerBar{display:none;position:fixed;left:12px;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:100000;background:#fff;padding:12px;border-radius:18px;box-shadow:0 4px 18px rgba(0,0,0,.22);direction:rtl;font-family:Cairo,sans-serif}'+
+    '#mapPickerPin{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-100%);z-index:100000;pointer-events:none}'+
+    '#confirmMapPinBtn{width:100%;height:50px;border:0;border-radius:14px;background:#BD5F5F;color:#fff;font:700 17px Cairo;cursor:pointer}';
+  document.head.appendChild(css);
+
+  var o=document.createElement('div');
+  o.id='dest';
+  o.innerHTML=
+    '<div class="h">'+
+      '<span id="dback" style="font-size:24px;cursor:pointer">&#8594;</span>'+
+      '<span>إلى أين تريد الذهاب؟</span>'+
+      '<span style="width:24px"></span>'+
+    '</div>'+
+    '<div class="box">'+
+      '<div class="row">'+
+        '<span style="width:12px;height:12px;border-radius:50%;background:#BD5F5F;display:inline-block;flex:none"></span>'+
+        '<input id="dpick" placeholder="ادخل موقع بداية الرحلة">'+
+        '<button type="button" class="clr" id="clearPick">مسح</button>'+
+      '</div>'+
+      '<div style="height:1px;background:#e5e5e5;margin:4px 22px"></div>'+
+      '<div class="row">'+
+        '<span style="font-size:15px;flex:none">🚩</span>'+
+        '<input id="dq" placeholder="ادخل عنوان الوصول">'+
+        '<button type="button" class="clr" id="clearDest">مسح</button>'+
+      '</div>'+
+    '</div>'+
+    '<div id="dresults" style="max-height:28vh;overflow:auto"></div>'+
+    '<div class="opt" id="dmap"><span>📍</span><span>حدد موقعك على الخريطة</span></div>'+
+    '<div class="opt" id="dskip"><span>⏭️</span><span>لا أريد تحديد وجهتي</span></div>';
+  document.body.appendChild(o);
+
+  var pinEl=document.createElement('div');
+  pinEl.id='mapPickerPin';
+  pinEl.innerHTML='<svg width="34" height="44" viewBox="0 0 28 38" style="filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))"><path d="M14 1C7.4 1 2 6.4 2 13c0 9.2 12 24 12 24s12-14.8 12-24C26 6.4 20.6 1 14 1z" fill="#BD5F5F" stroke="#fff" stroke-width="2"/><circle cx="14" cy="13" r="4.5" fill="#fff"/></svg>';
+  document.body.appendChild(pinEl);
+
+  var barEl=document.createElement('div');
+  barEl.id='mapPickerBar';
+  barEl.innerHTML=
+    '<div id="mapPickerAddr" style="font-size:14px;font-weight:700;margin-bottom:8px;text-align:center;color:#1d1d1f">حرّك الخريطة لتحديد الموقع</div>'+
+    '<button type="button" id="confirmMapPinBtn">تأكيد</button>';
+  document.body.appendChild(barEl);
+
+  var mainQ=document.getElementById('q');
+  var mainPick=document.getElementById('pickupInput');
+  var dpick=document.getElementById('dpick');
+  var dq=document.getElementById('dq');
+  var pickerMode=null; // 'pickup' or 'dest'
+
+  function showOverlay(focusField){
+    if(mainPick&&mainPick.value)dpick.value=mainPick.value;
+    if(mainQ&&mainQ.value)dq.value=mainQ.value;
+    o.style.display='block';
+    setTimeout(function(){
+      if(focusField==='pickup')dpick.focus();
+      else dq.focus();
+    },80);
+  }
+
+  function hideOverlay(){
+    o.style.display='none';
+    if(typeof window.hideSuggestions==='function')window.hideSuggestions();
+  }
+
+  function startMapPicker(mode){
+    pickerMode=mode;
+    hideOverlay();
+    pinEl.style.display='block';
+    barEl.style.display='block';
+    if(window.map){
+      var c=window.map.getCenter();
+      document.getElementById('mapPickerAddr').textContent=c.lat.toFixed(5)+', '+c.lng.toFixed(5);
+    }
+  }
+
+  function stopMapPicker(){
+    pickerMode=null;
+    pinEl.style.display='none';
+    barEl.style.display='none';
+  }
+
+  if(window.map){
+    window.map.on('move',function(){
+      if(!pickerMode)return;
+      var c=window.map.getCenter();
+      document.getElementById('mapPickerAddr').textContent=c.lat.toFixed(5)+', '+c.lng.toFixed(5);
+    });
+  }
+
+  document.getElementById('confirmMapPinBtn').onclick=function(){
+    if(!pickerMode||!window.map){stopMapPicker();return;}
+    var c=window.map.getCenter();
+    var ll=[c.lat,c.lng];
+    var txt=c.lat.toFixed(5)+', '+c.lng.toFixed(5);
+    if(pickerMode==='pickup'){
+      if(typeof window.setPick==='function')window.setPick(ll);
+      if(mainPick){mainPick.style.display='block';mainPick.value=txt;}
+      dpick.value=txt;
+      if(document.getElementById('msg'))document.getElementById('msg').textContent='تم تحديد موقع بداية الرحلة';
+    }else{
+      window.noDestination=false;
+      if(typeof window.setDest==='function')window.setDest(ll);
+      if(mainQ)mainQ.value=txt;
+      dq.value=txt;
+      if(document.getElementById('msg'))document.getElementById('msg').textContent='تم تحديد الوجهة ✅';
+    }
+    stopMapPicker();
+  };
+
+  if(mainQ){
+    mainQ.setAttribute('readonly','');
+    mainQ.addEventListener('click',function(e){
+      e.preventDefault();
       e.stopPropagation();
-      window.pickupLatLng = null;
-      if(window.pickM && window.map){ window.map.removeLayer(window.pickM); window.pickM = null; }
-      var pEl = document.getElementById('q') || window.pick;
-      if(pEl){ pEl.value = ''; pEl.placeholder = 'اكتب موقع الانطلاق أو اختره من الخريطة'; pEl.focus(); }
-      if(typeof hide === 'function') hide();
-      mode = 'pickup';
-      if(typeof toast === 'function') toast('اختر موقع الانطلاق من الخريطة أو ابحث عنه');
-    };
-    h.appendChild(btn);
+      showOverlay('dest');
+    },true);
+  }
+  if(mainPick){
+    mainPick.addEventListener('click',function(e){
+      e.preventDefault();
+      e.stopPropagation();
+      showOverlay('pickup');
+    },true);
+  }
+
+  document.getElementById('dback').onclick=hideOverlay;
+
+  document.getElementById('clearPick').onclick=function(){
+    dpick.value='';
+    if(mainPick)mainPick.value='';
+    if(typeof window.setPick==='function')window.setPick(null);
+    dpick.focus();
+  };
+
+  document.getElementById('clearDest').onclick=function(){
+    dq.value='';
+    if(mainQ)mainQ.value='';
+    window.noDestination=false;
+    if(typeof window.setDest==='function')window.setDest(null);
+    dq.focus();
+  };
+
+  dpick.addEventListener('input',function(){
+    if(mainPick){mainPick.style.display='block';mainPick.value=dpick.value;}
+    if(typeof window.runSearch==='function')window.runSearch(dpick);
   });
-  obs.observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:['style']});
+
+  dq.addEventListener('input',function(){
+    window.noDestination=false;
+    if(mainQ)mainQ.value=dq.value;
+    if(typeof window.runSearch==='function')window.runSearch(dq);
+  });
+
+  document.getElementById('dmap').onclick=function(){
+    var target=document.activeElement===dpick?'pickup':'dest';
+    startMapPicker(target);
+  };
+
+  document.getElementById('dskip').onclick=function(){
+    window.noDestination=true;
+    if(typeof window.setDest==='function')window.setDest(null);
+    if(mainQ)mainQ.value='بدون وجهة محددة';
+    dq.value='';
+    hideOverlay();
+    if(document.getElementById('msg'))document.getElementById('msg').textContent='تم اختيار طلب بدون وجهة محددة ✅';
+  };
 })();
