@@ -17,3 +17,13 @@ document.getElementById('dskip').onclick=close;
 d.addEventListener('keydown',function(e){if(e.key==='Enter'&&d.value.trim()){q.value=d.value;q.dispatchEvent(new Event('input',{bubbles:true}));close()}});
 })();
 document.getElementById('dq').addEventListener('keydown',function(e){var v=this.value;if(e.key==='Enter'&&(v.indexOf('حدد موقعك')>-1||v.indexOf('لا أريد')>-1)){e.stopImmediatePropagation();e.preventDefault();this.value=''}},true);
+(function(){
+var mode=null,mk=null;
+function hide(){document.getElementById('dest').style.display='none'}
+function toast(t){var d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;top:80px;left:12px;right:12px;z-index:9999;background:#222;color:#fff;padding:12px;border-radius:12px;text-align:center;font:700 15px Cairo;direction:rtl';document.body.appendChild(d);setTimeout(function(){d.remove()},3500)}
+function setP(ll){window.pickupLatLng=[ll.lat,ll.lng];if(!mk){mk=L.marker(ll,{draggable:true,icon:L.divIcon({className:'',iconSize:[22,22],iconAnchor:[11,11],html:'<div style="width:22px;height:22px;border-radius:50%;background:#2a6ef5;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.4)"></div>'})}).addTo(map);mk.on('dragend',function(){var p=mk.getLatLng();window.pickupLatLng=[p.lat,p.lng]})}else{mk.setLatLng(ll)}}
+var cur=document.querySelector('#dest .c div');
+cur.addEventListener('click',function(){hide();mode='pickup';toast('اضغط على الخريطة لتحديد مكان الانطلاق')});
+document.getElementById('dmap').addEventListener('click',function(){mode=null;toast('اضغط على الخريطة لتحديد وجهتك')});
+map.getContainer().addEventListener('click',function(e){if(mode!=='pickup')return;e.stopImmediatePropagation();e.preventDefault();setP(map.mouseEventToLatLng(e));mode=null},true);
+})();
