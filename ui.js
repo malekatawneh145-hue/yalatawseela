@@ -24,8 +24,7 @@
   window.setDest=function(ll){
     if(!ll){
       if(dest&&window.map){window.map.removeLayer(dest);dest=null;}
-      window.destLatLng=null;
-      updatePriceUI();
+      window.destLatLng=null;if(typeof window.resetTierToFirst==='function'){window.resetTierToFirst();}else{updatePriceUI();}
       return;
     }
     var lat=ll.lat!==undefined?ll.lat:ll[0];
@@ -44,17 +43,26 @@
   };
 
   function calcFare(){
-    var base=window.selectedTier==='economy'?1.2:1.5;
+    var base=140;
+    var minFare=200;
+    var stopSec=Number(window.stoppedSeconds||0);
+    if(!stopSec && window.stoppedMinutes){stopSec=Number(window.stoppedMinutes)*60;}
+    var waitFare=stopSec>60?(Math.floor((stopSec-60)/60)*20):0;
+
     if(window.noDestination||!window.pickupLatLng||!window.destLatLng){
-      return base;
+      return Math.max(minFare, base+waitFare);
     }
     var p1=window.pickupLatLng, p2=window.destLatLng;
     var a1=Array.isArray(p1)?+p1[0]:+p1.lat, o1=Array.isArray(p1)?+p1[1]:+p1.lng;
     var a2=Array.isArray(p2)?+p2[0]:+p2.lat, o2=Array.isArray(p2)?+p2[1]:+p2.lng;
     var dLat=(a2-a1)*111, dLng=(o2-o1)*111*Math.cos(a1*Math.PI/180);
     var km=Math.sqrt(dLat*dLat+dLng*dLng);
-    var rate=window.selectedTier==='economy'?0.35:0.45;
-    return +(base+km*rate).toFixed(2);
+    var distFare=0;
+    if(km>2){
+      var extraMeters=(km-2)*1000;
+      distFare=(extraMeters/100)*14;
+    }
+    return Math.max(minFare, Math.round(base+distFare+waitFare));
   }
 
   function updatePriceUI(){
@@ -62,10 +70,10 @@
     window.tripPrice=fare;
     window.paymentMethod='cash';
     var el=document.getElementById('ylFareVal');
-    if(el)el.textContent=fare.toFixed(2)+' د.أ';
+    if(el)el.textContent=fare+' ل.س';
   }
 
-  window.selectedTier='standard';
+  window.selectedTier='economy';
   window.paymentMethod='cash';
 
   function buildSheetControls(){
@@ -98,7 +106,7 @@
       +'    <span style="font-size:18px">💵</span><span>نقداً</span>'
       +'  </div>'
       +'  <div style="display:flex;align-items:center;gap:6px;font:700 14px Cairo,sans-serif;color:#BD5F5F">'
-      +'    <span>💰</span><span id="ylFareVal">1.50 د.أ</span>'
+      +'    <span>💰</span><span id="ylFareVal">200 ل.س</span>'
       +'  </div>'
       +'</div>';
 
@@ -124,8 +132,7 @@
       updatePriceUI();
     }
     if(bCar)bCar.onclick=function(){setTier('standard');};
-    if(bEco)bEco.onclick=function(){setTier('economy');};
-    updatePriceUI();
+    if(bEco)bEco.onclick=function(){setTier('economy');};window.resetTierToFirst=function(){setTier('economy');};setTier('economy');
   }
 
   function triggerSavedPlace(k){
@@ -355,7 +362,7 @@ setTimeout(function(){
         +'    <span style=\"font-size:18px\">💵</span><span>نقداً</span>'
         +'  </div>'
         +'  <div style=\"display:flex;align-items:center;gap:6px;font:700 14px Cairo,sans-serif;color:#BD5F5F\">'
-        +'    <span>💰</span><span id=\"ylFareVal\">'+(window.tripPrice?Number(window.tripPrice).toFixed(2):'1.50')+' د.أ</span>'
+        +'    <span>💰</span><span id=\"ylFareVal\">'+(window.tripPrice?Math.round(Number(window.tripPrice)):'200')+' ل.س</span>'
         +'  </div>'
         +'</div>';
       if(goBtn&&goBtn.parentNode===quick)quick.insertBefore(wrap,goBtn);
@@ -371,9 +378,9 @@ setTimeout(function(){
           bEco.style.background=t==='economy'?'#fff5f5':'#fff';
         }
         var fv=document.getElementById('ylFareVal');
-        var p=(typeof window.tripPrice==='number'&&window.tripPrice>0)?window.tripPrice:(t==='economy'?1.2:1.5);
+        var p=(typeof window.tripPrice==='number'&&window.tripPrice>0)?window.tripPrice:200;
         window.tripPrice=p;
-        if(fv)fv.textContent=p.toFixed(2)+' د.أ';
+        if(fv)fv.textContent=Math.round(p)+' ل.س';
       }
       if(bCar)bCar.onclick=function(){pickTier('standard');};
       if(bEco)bEco.onclick=function(){pickTier('economy');};
@@ -426,3 +433,74 @@ setTimeout(function(){
     }
   }, 1000);
 })();
+
+// === SECOND TIER ACTIVATION ===
+// تفعيل الفئة الثانية (standard) وتحديث السعر تلقائياً
+window.tierMultiplier = window.tierMultiplier || 1.3; // عدّل النسبة حسب ما بدك (مثلاً 1.3 = زيادة 30%)
+
+function getBaseSyrianFare(){
+  if (typeof calcFare === 'function') {
+    return Number(calcFare()) || 200;
+  }
+  var base = 140, minFare = 200;
+  var stopSec = Number(window.stoppedSeconds || 0);
+  if (!stopSec && window.stoppedMinutes) {
+    stopSec = Number(window.stoppedMinutes) * 60;
+  }
+  var waitFare = stopSec > 60 ? (Math.floor((stopSec - 60) / 60) * 20) : 0;
+  if (window.noDestination || !window.pickupLatLng || !window.destLatLng) {
+    return Math.max(minFare, base + waitFare);
+  }
+  var p1 = window.pickupLatLng, p2 = window.destLatLng;
+  var a1 = Array.isArray(p1) ? +p1[0] : +p1.lat, o1 = Array.isArray(p1) ? +p1[1] : +p1.lng;
+  var a2 = Array.isArray(p2) ? +p2[0] : +p2.lat, o2 = Array.isArray(p2) ? +p2[1] : +p2.lng;
+  var dLat = (a2 - a1) * 111, dLng = (o2 - o1) * 111 * Math.cos(a1 * Math.PI / 180);
+  var km = Math.sqrt(dLat * dLat + dLng * dLng);
+  var distFare = km > 2 ? (((km - 2) * 1000) / 100) * 14 : 0;
+  return Math.max(minFare, Math.round(base + distFare + waitFare));
+}
+
+function applyTierAndFare(tier){
+  var chosen = (tier === 'standard') ? 'standard' : 'economy';
+  window.selectedTier = chosen;
+
+  var rawFare = getBaseSyrianFare();
+  var finalFare = chosen === 'standard'
+    ? Math.max(200, Math.round(rawFare * (Number(window.tierMultiplier) || 1.3)))
+    : Math.max(200, Math.round(rawFare));
+
+  window.tripPrice = finalFare;
+
+  var bCar = document.getElementById('tierCar');
+  var bEco = document.getElementById('tierEco');
+  if (bCar && bEco) {
+    bCar.style.border = chosen === 'standard' ? '2px solid #BD5F5F' : '1.5px solid #e5e7eb';
+    bCar.style.background = chosen === 'standard' ? '#fff5f5' : '#fff';
+    bEco.style.border = chosen === 'economy' ? '2px solid #BD5F5F' : '1.5px solid #e5e7eb';
+    bEco.style.background = chosen === 'economy' ? '#fff5f5' : '#fff';
+  }
+
+  var fv = document.getElementById('ylFareVal');
+  if (fv) {
+    fv.textContent = finalFare + ' ل.س';
+  }
+  return finalFare;
+}
+
+window.activateSecondTier = function(multiplier){
+  if (typeof multiplier === 'number' && multiplier > 0) {
+    window.tierMultiplier = multiplier;
+  }
+  return applyTierAndFare('standard');
+};
+
+document.addEventListener('click', function(e){
+  var carBtn = e.target.closest('#tierCar, [data-tier="standard"]');
+  if (carBtn) {
+    setTimeout(function(){ applyTierAndFare('standard'); }, 0);
+  }
+  var ecoBtn = e.target.closest('#tierEco, [data-tier="economy"]');
+  if (ecoBtn) {
+    setTimeout(function(){ applyTierAndFare('economy'); }, 0);
+  }
+});
