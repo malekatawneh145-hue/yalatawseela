@@ -1,5 +1,5 @@
 (function(){
-var FARE={opening_fee:14000,min_fare:20000,free_km:1,per_km:14000}; function calcFare(km){var x=FARE.opening_fee+Math.max(0,km-FARE.free_km)*FARE.per_km;return Math.round(Math.max(x,FARE.min_fare));} if(typeof sb!=="undefined"){sb.from("fare_settings").select("*").eq("id",1).single().then(function(r){if(r.data)FARE=r.data;});}
+var FARE={opening_fee:140,min_fare:200,free_km:2,per_km:140}; function calcFare(km){var x=FARE.opening_fee+Math.max(0,km-FARE.free_km)*FARE.per_km;return Math.round(Math.max(x,FARE.min_fare));} if(typeof sb!=="undefined"){sb.from("fare_settings").select("*").eq("id",1).single().then(function(r){if(r.data)FARE=r.data;});}
  var info=document.createElement('div');
  info.style.cssText='text-align:center;font-weight:700;padding:6px';
  var m=document.getElementById('msg');m.parentNode.insertBefore(info,m.nextSibling);
