@@ -27,3 +27,28 @@ cur.addEventListener('click',function(){hide();mode='pickup';toast('اضغط ع�
 document.getElementById('dmap').addEventListener('click',function(){mode=null;toast('اضغط على الخريطة لتحديد وجهتك')});
 map.getContainer().addEventListener('click',function(e){if(mode!=='pickup')return;e.stopImmediatePropagation();e.preventDefault();setP(map.mouseEventToLatLng(e));mode=null},true);
 })();
+(function(){
+  var obs = new MutationObserver(function(){
+    var d = document.getElementById('dest');
+    if(!d || d.style.display === 'none' || document.getElementById('clearPickupBtn')) return;
+    var h = d.querySelector('.h');
+    if(!h) return;
+    var btn = document.createElement('button');
+    btn.id = 'clearPickupBtn';
+    btn.type = 'button';
+    btn.textContent = 'تغيير الانطلاق';
+    btn.style.cssText = 'margin-right:auto;background:#fee2e2;color:#b91c1c;border:none;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;';
+    btn.onclick = function(e){
+      e.stopPropagation();
+      window.pickupLatLng = null;
+      if(window.pickM && window.map){ window.map.removeLayer(window.pickM); window.pickM = null; }
+      var pEl = document.getElementById('q') || window.pick;
+      if(pEl){ pEl.value = ''; pEl.placeholder = 'اكتب موقع الانطلاق أو اختره من الخريطة'; pEl.focus(); }
+      if(typeof hide === 'function') hide();
+      mode = 'pickup';
+      if(typeof toast === 'function') toast('اختر موقع الانطلاق من الخريطة أو ابحث عنه');
+    };
+    h.appendChild(btn);
+  });
+  obs.observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:['style']});
+})();
