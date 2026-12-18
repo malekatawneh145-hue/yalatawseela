@@ -5,7 +5,7 @@ var FARE={opening_fee:140,min_fare:200,free_km:2,per_km:140}; function calcFare(
  var m=document.getElementById('msg');m.parentNode.insertBefore(info,m.nextSibling);
  var last='',line=null;
  setInterval(function(){
-  var a=window.pickupLatLng,b=window.destLatLng;if(!a||!b)return;
+  var a=window.pickupLatLng,b=window.destLatLng;if(!a||!b){if(line){map.removeLayer(line);line=null}if(last){last="";info.textContent=""}return;}
   var key=String(a)+'|'+String(b);if(key===last)return;last=key;
   if(line){map.removeLayer(line);line=null}
   info.textContent='جاري حساب السعر...';
