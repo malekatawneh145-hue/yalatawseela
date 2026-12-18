@@ -211,3 +211,34 @@
   }
   setInterval(addRow, 400);
 })();
+
+// === BACK BUTTON CLOSES DEST PAGE ===
+(function(){
+  var ov = null, pushed = false;
+  function isOpen(){ return ov && ov.style.display === 'block'; }
+  function find(){
+    var b = document.getElementById('dback');
+    if (!b) return;
+    var n = b;
+    while (n && n.parentNode !== document.body) n = n.parentNode;
+    ov = n;
+    new MutationObserver(function(){
+      if (isOpen() && !pushed) {
+        history.pushState({dest:1}, '');
+        pushed = true;
+      } else if (!isOpen() && pushed) {
+        pushed = false;
+        if (history.state && history.state.dest) history.back();
+      }
+    }).observe(ov, {attributes:true, attributeFilter:['style']});
+  }
+  var t = setInterval(function(){
+    if (document.getElementById('dback')) { clearInterval(t); find(); }
+  }, 300);
+  window.addEventListener('popstate', function(){
+    if (isOpen()) {
+      pushed = false;
+      document.getElementById('dback').click();
+    }
+  });
+})();
