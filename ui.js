@@ -527,3 +527,14 @@ setInterval(function(){
   var on = window.noDestination === true || !!window.destLatLng;
   document.body.classList.toggle('has-dest', on);
 }, 250);
+
+// === no price when no destination ===
+setInterval(function(){
+  document.querySelectorAll('#ylFareVal').forEach(function(el){
+    var p=el.parentElement;
+    if(p&&!p.dataset.sep){p.dataset.sep=1;p.style.borderRight='1px solid #ddd';p.style.paddingRight='12px';}
+    if(window.noDestination===true&&el.textContent.trim()!=='--')el.textContent='--';
+    if(!el.dataset.obs){el.dataset.obs=1;
+      new MutationObserver(function(){if(window.noDestination===true&&el.textContent.trim()!=='--')el.textContent='--';}).observe(el,{childList:true,characterData:true,subtree:true});}
+  });
+},300);
