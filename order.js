@@ -18,7 +18,7 @@
    var c=r.data[0];
    if(!c){
     var m=u.user_metadata||{};
-    var n=await sb.from('customers').insert({auth_id:u.id,name:m.name||'زبون',phone:m.phone||u.phone||''}).select('id').single();
+    var n=await sb.from('customers').insert({auth_id:u.id,name:m.name||'زبون',phone:m.phone||u.phone||u.email||u.id}).select('id').single();
     if(n.error)throw n.error;
     c=n.data;
    }
