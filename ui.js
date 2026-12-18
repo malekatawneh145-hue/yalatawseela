@@ -538,3 +538,27 @@ setInterval(function(){
       new MutationObserver(function(){if(window.noDestination===true&&el.textContent.trim()!=='--')el.textContent='--';}).observe(el,{childList:true,characterData:true,subtree:true});}
   });
 },300);
+
+// === BACK: undo destination step ===
+(function () {
+  var pushed = false, prev = '';
+  function key() { return window.destLatLng ? 'd' : (window.noDestination === true ? 'n' : ''); }
+  function undo() {
+    pushed = false;
+    window.noDestination = false;
+    if (window.destLatLng && window.setDest) window.setDest(null);
+    var q = document.getElementById('q'); if (q) q.value = '';
+  }
+  setInterval(function () {
+    var k = key();
+    if (k !== '' && prev === '') {
+      setTimeout(function () {
+        if (key() !== '' && !pushed && window.Back) { pushed = true; Back.push('order', undo); }
+      }, 400);
+    } else if (k === '' && prev !== '' && pushed) {
+      pushed = false;
+      if (window.Back) Back.pop('order');
+    }
+    prev = k;
+  }, 250);
+})();
