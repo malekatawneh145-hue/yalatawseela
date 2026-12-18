@@ -60,7 +60,7 @@
   function showOverlay(focusField){
     if(mainPick&&mainPick.value)dpick.value=mainPick.value;
     if(mainQ&&mainQ.value)dq.value=mainQ.value;
-    o.style.display='block';
+    o.style.display='block'; window.Back&&Back.push('dest',hideOverlay);
     setTimeout(function(){
       if(focusField==='pickup')dpick.focus();
       else dq.focus();
@@ -68,7 +68,7 @@
   }
 
   function hideOverlay(){
-    o.style.display='none';
+    o.style.display='none'; window.Back&&Back.pop('dest');
     if(typeof window.hideSuggestions==='function')window.hideSuggestions();
   }
 
@@ -202,7 +202,7 @@
         if (dq) dq.value = (k === 'home' ? 'البيت' : 'الشغل');
         var ov = row.closest('div[style*="fixed"]') || row.parentNode;
         while (ov && ov.parentNode !== document.body) ov = ov.parentNode;
-        if (ov) ov.style.display = 'none';
+        if (ov) { ov.style.display = 'none'; window.Back&&Back.pop('dest'); }
         if (typeof window.hideSuggestions === 'function') window.hideSuggestions();
       } else {
         alert((k === 'home' ? 'البيت' : 'الشغل') + ' غير محفوظ، حدده من الخريطة أولاً');
