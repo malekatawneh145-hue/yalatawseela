@@ -511,3 +511,13 @@ document.addEventListener('click', function(e){
   st.textContent = '#tierCar{display:none !important}#tierEco{flex:1 1 100% !important}';
   document.head.appendChild(st);
 })();
+
+// === HIDE SHEET UNTIL DEST ===
+(function(){
+  var st = document.createElement('style');
+  st.textContent = '#sheet{display:none !important}body.has-dest #sheet{display:block !important}';
+  document.head.appendChild(st);
+  setInterval(function(){
+    document.body.classList.toggle('has-dest', !!window.destLatLng);
+  }, 300);
+})();
