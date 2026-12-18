@@ -175,3 +175,39 @@
     if(document.getElementById('msg'))document.getElementById('msg').textContent='تم اختيار طلب بدون وجهة محددة ✅';
   };
 })();
+
+// === SAVED HOME/WORK ROW IN DEST PAGE ===
+(function(){
+  function addRow(){
+    var dmap = document.getElementById('dmap');
+    if (!dmap || document.getElementById('ylDestSaved')) return;
+    var row = document.createElement('div');
+    row.id = 'ylDestSaved';
+    row.style.cssText = 'display:flex;gap:10px;padding:12px 16px;border-bottom:1px solid #eee';
+    var btnCss = 'flex:1;padding:12px 10px;border-radius:12px;border:1px solid #e5e7eb;background:#fff;font:700 14px Cairo,sans-serif;cursor:pointer';
+    row.innerHTML =
+      '<button type="button" data-k="home" style="'+btnCss+'">🏠 البيت</button>'+
+      '<button type="button" data-k="work" style="'+btnCss+'">💼 الشغل</button>';
+    dmap.parentNode.insertBefore(row, dmap);
+    row.addEventListener('click', function(e){
+      var b = e.target.closest('button[data-k]');
+      if (!b) return;
+      var k = b.getAttribute('data-k');
+      var saved = {};
+      try { saved = JSON.parse(localStorage.getItem('yl_saved') || '{}'); } catch(err){}
+      if (saved[k]) {
+        if (window.map) window.map.setView(saved[k], 16);
+        if (typeof window.setDest === 'function') window.setDest(saved[k]);
+        var dq = document.getElementById('dq');
+        if (dq) dq.value = (k === 'home' ? 'البيت' : 'الشغل');
+        var ov = row.closest('div[style*="fixed"]') || row.parentNode;
+        while (ov && ov.parentNode !== document.body) ov = ov.parentNode;
+        if (ov) ov.style.display = 'none';
+        if (typeof window.hideSuggestions === 'function') window.hideSuggestions();
+      } else {
+        alert((k === 'home' ? 'البيت' : 'الشغل') + ' غير محفوظ، حدده من الخريطة أولاً');
+      }
+    });
+  }
+  setInterval(addRow, 400);
+})();
