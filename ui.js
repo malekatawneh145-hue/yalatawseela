@@ -504,3 +504,10 @@ document.addEventListener('click', function(e){
     setTimeout(function(){ applyTierAndFare('economy'); }, 0);
   }
 });
+
+// === HIDE CAR TIER ===
+(function(){
+  var st = document.createElement('style');
+  st.textContent = '#tierCar{display:none !important}#tierEco{flex:1 1 100% !important}';
+  document.head.appendChild(st);
+})();
