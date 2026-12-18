@@ -521,3 +521,9 @@ document.addEventListener('click', function(e){
     document.body.classList.toggle('has-dest', !!window.destLatLng);
   }, 300);
 })();
+
+// === SHOW SHEET ALSO WHEN NO DESTINATION ===
+setInterval(function(){
+  var on = window.noDestination === true || !!window.destLatLng;
+  document.body.classList.toggle('has-dest', on);
+}, 250);
