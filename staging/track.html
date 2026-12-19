@@ -23,7 +23,7 @@ h1{margin:0 0 2px;font-size:19px;font-weight:800}
 .brand{color:#0B5D2E;font-weight:800}
 </style>
 </head>
-<body><meta name="robots" content="noindex,nofollow"><div id="ylStg" style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483646;background:#E8A317;color:#151816;font:700 11px/1 sans-serif;padding:3px 10px 4px;border-radius:0 0 8px 8px;pointer-events:none;opacity:.92">نسخة تجربة · 17e8d07</div>
+<body><meta name="robots" content="noindex,nofollow"><div id="ylStg" style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483646;background:#E8A317;color:#151816;font:700 11px/1 sans-serif;padding:3px 10px 4px;border-radius:0 0 8px 8px;pointer-events:none;opacity:.92">نسخة تجربة · dd0c9d1</div>
 <div id="map" role="img" aria-label="خريطة مكان السيارة"></div>
 <div class="card" id="c" aria-live="polite"><h1 id="t">عم نحمّل الرحلة…</h1><p class="s" id="sub"></p>
 <div class="car" id="car"></div>
@@ -37,7 +37,7 @@ h1{margin:0 0 2px;font-size:19px;font-weight:800}
 (function(){
  var tok=new URLSearchParams(location.search).get('t')||'';
  var T={coming:'الكابتن رايح يجيب الراكب',arrived:'الكابتن وصل لعند الراكب',started:'الرحلة شغّالة'};
- var map=L.map('map',{zoomControl:false,attributionControl:true}).setView([33.5138,36.2765],13);
+ var map=L.map('map',{zoomControl:false,attributionControl:true}).setView([33.5138,36.2765],13);map.attributionControl.setPrefix(false);
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
  var car=null,pk=null,ds=null,fit=false;
  function dot(c){return L.divIcon({className:'',iconSize:[18,18],iconAnchor:[9,9],html:'<div style="width:14px;height:14px;border-radius:50%;background:'+c+';border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)"></div>'})}

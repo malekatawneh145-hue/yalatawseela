@@ -77,17 +77,31 @@
     var api = {
       el: g, body: g.querySelector('.bd'),
       open: function () {
-        // الصفحة بتاخد مكان القائمة بسجل الرجوع، مشان زر الرجوع ما يطلّعك من التطبيق
-        var hide = function () { g.style.display = 'none'; };
-        if (p.style.display !== 'none') { p.style.display = 'none'; window.Back && Back.swap('menu', name, hide); }
-        else window.Back && Back.push(name, hide);
-        g.style.display = 'flex';
+        // الصفحة بتنفتح فوق القائمة: الرجوع (السهم أو زر الموبايل) بيرجعك للقائمة
+        var hide = function () { g.style.display = 'none'; ylPgMark(null); };
+        if (g.style.display === 'flex') return;
+        window.Back && Back.push(name, hide);
+        g.style.display = 'flex'; ylPgMark(name);
       },
-      close: function () { g.style.display = 'none'; window.Back && Back.pop(name); }
+      close: function () { if (g.style.display === 'none') return; g.style.display = 'none'; ylPgMark(null); window.Back && Back.pop(name); }
     };
     g.querySelector('.bk').onclick = api.close;
     return api;
   }
+  // بعد التحديث (Refresh) بنرجع لنفس الصفحة
+  var lastRow = null;
+  p.addEventListener('click', function (e) { var r = e.target.closest && e.target.closest('.it'); if (r && r.id) lastRow = r.id; }, true);
+  function ylPgMark(name) { try { if (name && lastRow) sessionStorage.setItem('yl_pg', lastRow); else sessionStorage.removeItem('yl_pg'); } catch (e) {} }
+  (function restore() {
+    var id; try { id = sessionStorage.getItem('yl_pg'); } catch (e) {}
+    if (!id) return;
+    var n = 0, t = setInterval(function () {
+      var row = p.querySelector('#' + id);
+      if (++n > 40) { clearInterval(t); return; }
+      if (!row || !window._ylUser || document.getElementById('ab') && document.getElementById('ab').offsetParent) return;
+      clearInterval(t); b.click(); lastRow = id; row.click();
+    }, 250);
+  })();
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function meta() { return (window._ylUser && window._ylUser.user_metadata) || {}; }
 
@@ -149,7 +163,8 @@
   // فاتورة الرحلة: تفاصيلها وبتنشارك كنص
   function receipt(t) {
     if (!window.ylSheet) return;
-    var s = ylSheet('فاتورة الرحلة');
+    var s = ylSheet('تفاصيل الرحلة');
+    if (t.trip_id && window.showRouteMap) { var mb = el('div'); s.c.appendChild(mb); showRouteMap(mb, t.trip_id, sb); }
     var paid = Math.round((+t.price || 0) - (+t.discount || 0));
     var rows = [['التاريخ', new Date(t.at).toLocaleString('ar-SY')], ['من', t.pickup_name || 'موقعي'], ['إلى', t.dest_name || 'بدون وجهة'],
       ['المسافة', t.km != null ? (+t.km).toFixed(1) + ' كم' : null], ['الوقت', t.minutes != null ? (window.fmtMin ? fmtMin(t.minutes) : t.minutes + ' دقيقة') : null],

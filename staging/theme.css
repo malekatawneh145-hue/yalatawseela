@@ -90,3 +90,22 @@ html.yl-dark .maplibregl-canvas,html.yl-dark .leaflet-tile{filter:invert(.92) hu
 html.yl-dark [style*="color:#1d1d1f"],html.yl-dark [style*="color:#222"],html.yl-dark [style*="color:#151816"]{color:var(--ink)!important}
 /* ===== خط أكبر ===== */
 html.yl-big #sheet,html.yl-big .ylSh .c,html.yl-big .yl-pg,html.yl-big #ylCx .bx,html.yl-big #ylArr .c,html.yl-big #mp .s,html.yl-big #top,html.yl-big #ylChips,html.yl-big #ylChat .w{zoom:1.15}
+/* حقوق الخريطة: صغيرة وباهتة بالزاوية */
+.leaflet-control-attribution{background:none!important;box-shadow:none!important;font:9px/1.2 sans-serif!important;color:rgba(0,0,0,.38)!important;padding:0 4px!important;margin:0!important}
+.leaflet-control-attribution a{color:inherit!important;text-decoration:none!important}
+html.yl-dark .leaflet-control-attribution{color:rgba(255,255,255,.35)!important}
+
+/* علم سوريا تحت الشاشة */
+#ylFlag{position:fixed;left:0;right:0;bottom:0;z-index:999;height:calc(18px + env(safe-area-inset-bottom));pointer-events:none;
+ background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='36' height='6' viewBox='0 0 36 6'><polygon fill='%23CE1126' points='6.00,0.10 6.68,2.07 8.76,2.10 7.09,3.36 7.70,5.35 6.00,4.15 4.30,5.35 4.91,3.36 3.24,2.10 5.32,2.07'/><polygon fill='%23CE1126' points='18.00,0.10 18.68,2.07 20.76,2.10 19.09,3.36 19.70,5.35 18.00,4.15 16.30,5.35 16.91,3.36 15.24,2.10 17.32,2.07'/><polygon fill='%23CE1126' points='30.00,0.10 30.68,2.07 32.76,2.10 31.09,3.36 31.70,5.35 30.00,4.15 28.30,5.35 28.91,3.36 27.24,2.10 29.32,2.07'/></svg>") center 6px/36px 6px no-repeat,linear-gradient(#007A3D 0 6px,#fff 6px 12px,#000 12px)}
+body.has-dest #ylFlag{display:none}
+.leaflet-bottom{bottom:calc(18px + env(safe-area-inset-bottom))}
+body.has-dest .leaflet-bottom{bottom:0}
+/* الوضع الليلي: كروت وأزرار كانت بيضا والكتابة فاتحة (ما بتنقرا) */
+html.yl-dark{--brand:#34C77E;--brand-dark:#0E6E3D}
+html.yl-dark .yl-bt:not(.g),html.yl-dark #go,html.yl-dark .ylSh .ok,html.yl-dark #pfSave{background:#12854A!important;color:#fff!important}
+html.yl-dark #dest .box,html.yl-dark #dest .sec,html.yl-dark #dest #dresults,html.yl-dark .ylSh .sec,html.yl-dark .ylSh .st button,html.yl-dark #ylPromo .chip{background:#1B201D!important;color:var(--ink)!important;border-color:var(--line)!important}
+html.yl-dark #dest .opt b,html.yl-dark #dest .opt strong,html.yl-dark .ylSh .sec{color:var(--ink)!important}
+html.yl-dark #ylPromo .lnk,html.yl-dark #ylEx>button,html.yl-dark #ylEx>button i,html.yl-dark .ylSh .st button{color:#5BE39A!important}
+html.yl-dark [style*="color:#b91c1c"],html.yl-dark [style*="color: #b91c1c"],html.yl-dark .ylSh .er{color:#FF8A8A!important}
+html.yl-dark .leaflet-control-attribution{color:rgba(255,255,255,.5)!important}
