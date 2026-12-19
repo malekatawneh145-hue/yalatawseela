@@ -323,7 +323,7 @@
     });
     if(local.length){window.showSuggestions(local,inp);return;}
     if($('msg'))$('msg').textContent='جاري البحث...';
-    fetch('https://nominatim.openstreetmap.org/search?format=json&accept-language=ar&limit=6&q='+encodeURIComponent(val))
+    fetch('https://nominatim.openstreetmap.org/search?format=json&accept-language=ar&countrycodes=sy&limit=6&q='+encodeURIComponent(val))
       .then(function(r){return r.json()})
       .then(function(list){window.showSuggestions(list,inp);})
       .catch(function(){if($('msg'))$('msg').textContent='تعذر البحث، تحقق من الاتصال';});
