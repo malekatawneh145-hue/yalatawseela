@@ -1,0 +1,155 @@
+// توحيد رقم الموبايل السوري لصيغة 09XXXXXXXX (يرجع null إذا الرقم غلط)
+window.normSyPhone = function (v) {
+  var d = String(v || '').replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/\D/g, '');
+  d = d.replace(/^00/, '').replace(/^963/, '0');
+  if (/^9\d{8}$/.test(d)) d = '0' + d;
+  return /^09\d{8}$/.test(d) ? d : null;
+};
+
+(function () {
+  var O = '#A93F38';
+  var css = '#ab{position:fixed;inset:0;z-index:9999;background:#fff;display:flex;align-items:center;justify-content:center;direction:rtl;font-family:sans-serif;overflow:auto}'
+    + '#ab .w{width:100%;max-width:420px;padding:24px}'
+    + '#ab h2{text-align:center;margin:0 0 20px}'
+    + '#ab input{width:100%;box-sizing:border-box;padding:16px;margin-bottom:12px;border:1px solid #ccc;border-radius:16px;font-size:17px;text-align:center}'
+    + '#ab button{width:100%;padding:16px;margin-bottom:12px;border-radius:16px;font-size:18px;cursor:pointer;border:1px solid ' + O + ';background:#fff;color:' + O + '}'
+    + '#ab button.p{background:' + O + ';color:#fff}'
+    + '#ab .m{text-align:center;min-height:22px;margin-bottom:8px;font-size:15px}';
+  var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+
+  var box = document.createElement('div'); box.id = 'ab';
+  document.body.appendChild(box);
+
+  function inp(id, ph, type) { return '<input id="' + id + '" placeholder="' + ph + '" type="' + (type || 'text') + '">'; }
+  function $(id) { return box.querySelector('#' + id); }
+  function msg(t, ok) { var m = $('m'); m.textContent = t; m.style.color = ok ? '#080' : '#d00'; }
+  function view(title, html) {
+    box.innerHTML = '<div class="w"><h2>' + title + '</h2>' + html + '<div class="m" id="m"></div></div>';
+  }
+
+  function uncover() { var c = document.getElementById('cvr'); if (c) c.remove(); }
+
+  function login() {
+    view('<span class="yl-logo">🚕</span>يلا توصيله<div class="yl-tag" style="font-size:15px;font-weight:500;margin:6px 0 0">مشوارك أسهل، بسعر واضح</div>',
+      inp('e', 'الإيميل', 'email') + inp('p', 'كلمة السر', 'password')
+      + '<button class="p" id="go">دخول</button><button id="new">إنشاء حساب جديد</button><button id="fg" style="border:none">نسيت كلمة السر؟</button>');
+    $('fg').onclick = forgot;
+    $('go').onclick = async function () {
+      var r = await sb.auth.signInWithPassword({ email: $('e').value.trim(), password: $('p').value });
+      if (r.error) msg(r.error.message.indexOf('not confirmed') > -1 ? 'اضغط رابط التأكيد اللي وصلك على الإيميل أول' : 'الإيميل أو كلمة السر غلط');
+      else box.style.display = 'none';
+    };
+    $('new').onclick = signup;
+  }
+
+  function signup() {
+    view('إنشاء حساب',
+      inp('fn', 'الاسم الأول') + inp('ln', 'الاسم الثاني') + inp('ph', 'رقم الموبايل (09XXXXXXXX)', 'tel') + inp('e', 'الإيميل', 'email')
+      + inp('p1', 'كلمة السر (6 أحرف على الأقل)', 'password') + inp('p2', 'تأكيد كلمة السر', 'password')
+      + '<button class="p" id="go">إنشاء الحساب</button><button id="back">رجوع</button>'
+      + '<div style="text-align:center;font-size:13px;color:#6E6560;margin-top:8px">بإنشاء الحساب إنت موافق على <a href="terms.html" style="color:#A93F38">شروط الاستخدام والخصوصية</a></div>');
+    $('back').onclick = login;
+    $('go').onclick = async function () {
+      var fn = $('fn').value.trim(), ln = $('ln').value.trim(), em = $('e').value.trim();
+      var a = $('p1').value, b = $('p2').value, ph = normSyPhone($('ph').value);
+      if (!fn || !ln || !em) return msg('عبّي كل الحقول');
+      if (!ph) return msg('رقم الموبايل لازم يكون سوري مثل 0944123456');
+      if (a.length < 6) return msg('كلمة السر لازم 6 أحرف على الأقل');
+      if (a !== b) return msg('كلمتا السر غير متطابقتين');
+      msg('جاري الإنشاء...', true);
+      var r = await sb.auth.signUp({
+        email: em, password: a,
+        options: {
+          data: { first_name: fn, last_name: ln, name: fn + ' ' + ln, phone: ph },
+          emailRedirectTo: location.origin + location.pathname
+        }
+      });
+      if (r.error) return msg(r.error.message);
+      if (r.data.user && r.data.user.identities && r.data.user.identities.length === 0) return msg('هذا الإيميل مسجّل من قبل، جرّب تسجل دخول');
+      if (r.data.session) { box.style.display = 'none'; return; }
+      sent(em);
+    };
+  }
+
+
+  function sent(em) {
+    view('أدخل رمز التأكيد 📩',
+      '<p style="text-align:center;line-height:1.8">بعتنا رمز التأكيد على<br><b>' + em + '</b><br><small>إذا ما وصل شوف مجلد Spam</small></p>'
+      + inp('otp', 'الرمز', 'text')
+      + '<button class="p" id="go">تأكيد</button>'
+      + '<button id="resend">إعادة إرسال الرمز</button>'
+      + '<button id="back">رجوع لتسجيل الدخول</button>');
+    var o = $('otp');
+    o.setAttribute('inputmode', 'numeric');
+    o.setAttribute('maxlength', '8');
+    o.setAttribute('autocomplete', 'one-time-code');
+    $('back').onclick = login;
+    $('go').onclick = async function () {
+      var t = o.value.replace(/\s/g, '');
+      if (!t) return msg('اكتب الرمز');
+      msg('جاري التحقق...', true);
+      var r = await sb.auth.verifyOtp({ email: em, token: t, type: 'signup' });
+      if (r.error) return msg('الرمز غلط أو منتهي، جرّب مرة ثانية');
+      box.style.display = 'none';
+    };
+    $('resend').onclick = async function () {
+      var r = await sb.auth.resend({ type: 'signup', email: em });
+      if (r.error) return msg(r.error.message);
+      msg('أرسلنا رمز جديد', true);
+    };
+  }
+
+  function forgot() {
+    view('نسيت كلمة السر',
+      '<p style="text-align:center">اكتب إيميلك وبنبعتلك رابط</p>'
+      + inp('e', 'الإيميل', 'email')
+      + '<button class="p" id="go">إرسال الرابط</button><button id="back">رجوع</button>');
+    $('back').onclick = login;
+    $('go').onclick = async function () {
+      var em = $('e').value.trim();
+      if (!em) return msg('اكتب الإيميل');
+      msg('جاري الإرسال...', true);
+      var r = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname });
+      if (r.error) return msg(r.error.message);
+      view('تأكد من إيميلك 📧',
+        '<p style="text-align:center;line-height:1.8">إذا الإيميل مسجّل بعتنا رابط على<br><b>' + em + '</b><br>اضغطه وحط كلمة السر الجديدة.<br><small>إذا ما وصل شوف مجلد Spam</small></p>'
+        + '<button id="back">رجوع لتسجيل الدخول</button>');
+      $('back').onclick = login;
+    };
+  }
+
+  function newpass() {
+    box.style.display = 'flex';
+    view('كلمة السر الجديدة',
+      inp('p1', 'كلمة السر الجديدة (6 أحرف على الأقل)', 'password') + inp('p2', 'تأكيد كلمة السر', 'password')
+      + '<button class="p" id="go">حفظ</button>');
+    $('go').onclick = async function () {
+      var a = $('p1').value, b = $('p2').value;
+      if (a.length < 6) return msg('كلمة السر لازم 6 أحرف على الأقل');
+      if (a !== b) return msg('كلمتا السر غير متطابقتين');
+      var r = await sb.auth.updateUser({ password: a });
+      if (r.error) return msg(r.error.message);
+      recovering = false;
+      box.style.display = 'none';
+    };
+  }
+
+  var recovering = false;
+
+  function sentOld(em) {
+    view('تأكد من إيميلك 📧',
+      '<p style="text-align:center;line-height:1.8">بعتنا رابط تأكيد على<br><b>' + em + '</b><br>اضغط الرابط وراح يرجعك للموقع وتدخل تلقائي.<br><small>إذا ما وصل شوف مجلد Spam</small></p>'
+      + '<button id="back">رجوع لتسجيل الدخول</button>');
+    $('back').onclick = login;
+  }
+
+  sb.auth.onAuthStateChange(function (ev, session) {
+    if (ev === 'PASSWORD_RECOVERY') { recovering = true; newpass(); return; }
+    if (session && !recovering) box.style.display = 'none';
+  });
+
+  sb.auth.getSession().then(function (r) {
+    if (r.data.session) { if (!recovering) box.style.display = 'none'; } else login();
+    uncover();
+  });
+})();

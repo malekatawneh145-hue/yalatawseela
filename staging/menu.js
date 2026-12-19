@@ -1,0 +1,234 @@
+// القائمة الجانبية للزبون: صورة واسم فوق، وتحتهم قائمة بأيقونات، وزر الخروج تحت
+(function () {
+  function ic(d) { return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; }
+  var I = {
+    user: ic('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>'),
+    trips: ic('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    place: ic('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
+    gift: ic('<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8S10.5 3 8 4.2 9 8 12 8zm0 0s1.5-5 4-3.8S15 8 12 8z"/>'),
+    help: ic('<path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="2.5" y="13" width="4" height="6" rx="1.5"/><rect x="17.5" y="13" width="4" height="6" rx="1.5"/><path d="M19.5 19c0 1.5-2 2.5-5 2.5"/>'),
+    info: ic('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/>'),
+    out: ic('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h10"/>')
+  };
+  var css = '#mb{position:fixed;top:12px;left:12px;z-index:9000;border:none;cursor:pointer;display:none}'
+    + '#mp{position:fixed;inset:0;z-index:9001;background:rgba(31,26,23,.45);display:none;direction:rtl;font-family:Cairo,sans-serif}'
+    + '#mp .s{position:absolute;top:0;right:0;bottom:0;width:82%;max-width:340px;background:#fff;display:flex;flex-direction:column;border-radius:24px 0 0 24px;overflow:auto;animation:ylIn .22s ease-out}'
+    + '@keyframes ylIn{from{transform:translateX(100%)}to{transform:none}}'
+    + '#mp .hd{padding:calc(26px + env(safe-area-inset-top)) 20px 20px;background:linear-gradient(160deg,var(--brand),var(--brand-dark));color:#fff;border-radius:0 0 0 24px}'
+    + '#mp .av{width:68px;height:68px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.55);display:grid;place-items:center;font:800 28px Cairo,sans-serif;margin-bottom:10px}'
+    + '#mp .nm{font:800 20px Cairo,sans-serif}'
+    + '#mp .ph{font:600 14px Cairo,sans-serif;opacity:.85;direction:ltr;text-align:right}'
+    + '#mp .ed{margin-top:10px;display:inline-block;padding:4px 14px;border-radius:999px;background:rgba(255,255,255,.2);font:700 13px Cairo,sans-serif;cursor:pointer}'
+    + '#mp .ls{padding:10px 10px 0;flex:1}'
+    + '#mp .it{display:flex;align-items:center;gap:14px;width:100%;padding:14px 12px;border:0;background:none;border-radius:14px;color:var(--ink);font:700 17px Cairo,sans-serif;text-align:right;cursor:pointer}'
+    + '#mp .it:active{background:var(--brand-soft)}'
+    + '#mp .it .i{width:42px;height:42px;border-radius:12px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;flex:none}'
+    + '#mp .it .t{flex:1}'
+    + '#mp .it .ch{color:#C8BDB7;font-size:22px}'
+    + '#mp .ft{padding:14px 20px calc(18px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}'
+    + '#mp .lo{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:13px;border:1.5px solid var(--line);border-radius:14px;background:#fff;color:var(--brand);font:800 16px Cairo,sans-serif;cursor:pointer}'
+    + '#mp .vr{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}'
+    + '.yl-pg{position:fixed;inset:0;z-index:9002;background:var(--ivory);display:none;flex-direction:column;direction:rtl;font-family:Cairo,sans-serif}'
+    + '.yl-pg .bar{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;background:#fff;border-bottom:1px solid var(--line);font:800 18px Cairo,sans-serif}'
+    + '.yl-pg .bk{font-size:24px;cursor:pointer;color:var(--ink)}'
+    + '.yl-pg .bd{flex:1;overflow:auto;padding:16px}'
+    + '.yl-cd{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;line-height:1.8}'
+    + '.yl-fl{display:block;margin-bottom:12px;font:700 14px Cairo,sans-serif;color:var(--muted)}'
+    + '.yl-fl input{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;font:600 16px Cairo,sans-serif;color:var(--ink);background:#fff;outline:0}'
+    + '.yl-fl input:focus{border-color:var(--brand)}'
+    + '.yl-bt{width:100%;padding:14px;border:0;border-radius:14px;background:var(--brand);color:#fff;font:800 17px Cairo,sans-serif;cursor:pointer}'
+    + '.yl-bt.g{background:var(--brand-soft);color:var(--brand)}'
+    + '.yl-er{color:#b91c1c;font-size:14px;min-height:20px;margin-bottom:6px}';
+  var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+
+  function row(id, icon, text) { return '<button type="button" class="it" id="' + id + '"><span class="i">' + icon + '</span><span class="t">' + text + '</span><span class="ch">‹</span></button>'; }
+
+  var b = document.createElement('button'); b.id = 'mb'; b.textContent = '☰'; b.setAttribute('aria-label', 'القائمة');
+  var p = document.createElement('div'); p.id = 'mp';
+  p.innerHTML = '<div class="s">'
+    + '<div class="hd"><div class="av" id="mav">👤</div><div class="nm" id="mn"></div><div class="ph" id="mph"></div><span class="ed" id="med">تعديل الملف ✎</span></div>'
+    + '<div class="ls">'
+    + row('mProfile', I.user, 'الملف الشخصي')
+    + row('mTrips', I.trips, 'رحلاتي')
+    + row('mPlaces', I.place, 'أماكني المحفوظة')
+    + row('mInvite', I.gift, 'ادعُ أصحابك')
+    + row('mHelp', I.help, 'خدمة العملاء')
+    + row('mAbout', I.info, 'عن يلا توصيله')
+    + '</div>'
+    + '<div class="ft"><button type="button" class="lo" id="lo">' + I.out + ' تسجيل الخروج</button><div class="vr">يلا توصيله · مشوارك أسهل، بسعر واضح</div></div>'
+    + '</div>';
+  document.body.appendChild(b); document.body.appendChild(p);
+
+  function closeMenu() { if (p.style.display === 'none') return; p.style.display = 'none'; window.Back && Back.pop('menu'); }
+  b.onclick = function () { p.style.display = 'block'; window.Back && Back.push('menu', function () { p.style.display = 'none'; }); };
+  p.onclick = function (e) { if (e.target === p) closeMenu(); };
+
+  // صفحة فرعية عامة (رجوع بالسهم أو بزر الرجوع بالموبايل)
+  function page(name, title) {
+    var g = document.createElement('div'); g.className = 'yl-pg';
+    g.innerHTML = '<div class="bar"><span class="bk">&#8594;</span><span>' + title + '</span></div><div class="bd"></div>';
+    document.body.appendChild(g);
+    var api = {
+      el: g, body: g.querySelector('.bd'),
+      open: function () {
+        // الصفحة بتاخد مكان القائمة بسجل الرجوع، مشان زر الرجوع ما يطلّعك من التطبيق
+        var hide = function () { g.style.display = 'none'; };
+        if (p.style.display !== 'none') { p.style.display = 'none'; window.Back && Back.swap('menu', name, hide); }
+        else window.Back && Back.push(name, hide);
+        g.style.display = 'flex';
+      },
+      close: function () { g.style.display = 'none'; window.Back && Back.pop(name); }
+    };
+    g.querySelector('.bk').onclick = api.close;
+    return api;
+  }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function meta() { return (window._ylUser && window._ylUser.user_metadata) || {}; }
+
+  // الملف الشخصي
+  var pf = page('profile', 'الملف الشخصي');
+  pf.body.innerHTML = '<label class="yl-fl">الاسم الأول<input id="pfF" autocomplete="given-name"></label>'
+    + '<label class="yl-fl">اسم العائلة<input id="pfL" autocomplete="family-name"></label>'
+    + '<label class="yl-fl">رقم الموبايل<input id="pfP" type="tel" inputmode="tel" dir="ltr" placeholder="09XXXXXXXX"></label>'
+    + '<label class="yl-fl">الإيميل<input id="pfE" disabled dir="ltr"></label>'
+    + '<div class="yl-er" id="pfErr"></div><button type="button" class="yl-bt" id="pfSave">حفظ</button>';
+  function openProfile() {
+    var m = meta(), nm = (m.name || '').split(' ');
+    pf.body.querySelector('#pfF').value = m.first_name || nm[0] || '';
+    pf.body.querySelector('#pfL').value = m.last_name || nm.slice(1).join(' ') || '';
+    pf.body.querySelector('#pfP').value = m.phone || '';
+    pf.body.querySelector('#pfE').value = (window._ylUser && window._ylUser.email) || '';
+    pf.body.querySelector('#pfErr').textContent = '';
+    pf.open();
+  }
+  pf.body.querySelector('#pfSave').onclick = async function () {
+    var f = pf.body.querySelector('#pfF').value.trim(), l = pf.body.querySelector('#pfL').value.trim();
+    var ph = window.normSyPhone ? normSyPhone(pf.body.querySelector('#pfP').value) : pf.body.querySelector('#pfP').value.trim();
+    var er = pf.body.querySelector('#pfErr');
+    if (!f) { er.textContent = 'اكتب اسمك'; return; }
+    if (!ph) { er.textContent = 'اكتب رقم سوري صحيح مثل 0944123456'; return; }
+    this.disabled = true; er.textContent = '';
+    var r = await sb.auth.updateUser({ data: { first_name: f, last_name: l, name: (f + ' ' + l).trim(), phone: ph } });
+    this.disabled = false;
+    if (r.error) { er.textContent = 'ما انحفظ، جرّب مرة ثانية'; return; }
+    if (window.toast) toast('انحفظت معلوماتك ✅');
+    pf.close();
+  };
+  p.querySelector('#mProfile').onclick = openProfile;
+  p.querySelector('#med').onclick = openProfile;
+
+  // رحلاتي
+  var tp = page('trips', 'رحلاتي');
+  p.querySelector('#mTrips').onclick = async function () {
+    tp.open();
+    var l = tp.body; l.textContent = 'جاري التحميل...';
+    var r = await sb.rpc('my_customer_trips');
+    l.innerHTML = '';
+    if (r.error) { l.textContent = 'ما قدرنا نجيب الرحلات'; return; }
+    var stx = { pending: 'بانتظار كابتن', accepted: 'مقبول', coming: 'الكابتن جاي', arrived: 'الكابتن وصل', started: 'بالرحلة', finished: 'منتهية ✅', cancelled: 'ملغاة ❌' };
+    (r.data || []).forEach(function (t) {
+      var c = el('div', 'yl-cd');
+      var top = el('div'); top.style.cssText = 'display:flex;justify-content:space-between;gap:8px;font-weight:800';
+      var pr = el('span', null, t.price == null ? '-' : Math.round(t.price) + ' ل.س'); pr.style.color = 'var(--brand)';
+      top.append(el('span', null, t.dest_name || 'بدون وجهة'), pr);
+      var m = el('div', null, new Date(t.at).toLocaleString('ar-SY') + ' · ' + (stx[t.status] || t.status) + (t.captain ? ' · الكابتن ' + t.captain : ''));
+      m.style.cssText = 'color:var(--muted);font-size:14px';
+      c.append(top, m); l.appendChild(c);
+    });
+    if (!l.children.length) l.textContent = 'ما عندك رحلات لسا';
+  };
+
+  // أماكني المحفوظة (البيت والشغل)
+  var pl = page('places', 'أماكني المحفوظة');
+  function drawPlaces() {
+    var saved = {}; try { saved = JSON.parse(localStorage.getItem('yl_saved') || '{}'); } catch (e) {}
+    pl.body.innerHTML = '';
+    [['home', '🏠', 'البيت'], ['work', '💼', 'الشغل']].forEach(function (x) {
+      var c = el('div', 'yl-cd'); c.style.cssText += ';display:flex;align-items:center;gap:12px';
+      var ico = el('span', null, x[1]); ico.style.fontSize = '26px';
+      var tx = el('div'); tx.style.flex = '1';
+      var t1 = el('b', null, x[2]), t2 = el('div', null, saved[x[0]] ? 'محفوظ ✅' : 'مش محفوظ لسا');
+      t2.style.cssText = 'color:var(--muted);font-size:14px'; tx.append(t1, t2);
+      var set = el('button', 'yl-bt g', saved[x[0]] ? 'تغيير' : 'حدّده'); set.style.cssText = 'width:auto;padding:8px 14px;font-size:14px';
+      set.onclick = function () { pl.close(); setTimeout(function () { if (window.savePlaceOnMap) savePlaceOnMap(x[0]); }, 150); };
+      c.append(ico, tx, set);
+      if (saved[x[0]]) {
+        var del = el('button', 'yl-bt g', '✕'); del.style.cssText = 'width:auto;padding:8px 12px;font-size:14px';
+        del.onclick = function () { delete saved[x[0]]; try { localStorage.setItem('yl_saved', JSON.stringify(saved)); } catch (e) {} if (window.forgetPlace) forgetPlace(x[0]); drawPlaces(); };
+        c.appendChild(del);
+      }
+      pl.body.appendChild(c);
+    });
+    var h = el('div', null, 'بعد ما تحفظ مكان، بتلاقيه بزر واحد تحت "وين رايح؟".'); h.style.cssText = 'color:var(--muted);font-size:14px;text-align:center;margin-top:6px';
+    pl.body.appendChild(h);
+  }
+  p.querySelector('#mPlaces').onclick = function () { drawPlaces(); pl.open(); };
+
+  // ادعُ أصحابك
+  p.querySelector('#mInvite').onclick = function () {
+    closeMenu();
+    var url = location.origin + location.pathname, text = 'جرّب يلا توصيله، تكسي بسعر واضح قبل ما تطلب 🚕 ' + url;
+    if (navigator.share) navigator.share({ title: 'يلا توصيله', text: text, url: url }).catch(function () {});
+    else window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+  };
+
+  // خدمة العملاء
+  var SUPPORT = '962781972621';
+  sb.from('app_config').select('value').eq('key', 'support_phone').maybeSingle().then(function (r) { if (r.data && r.data.value) SUPPORT = r.data.value.replace(/\D/g, '').replace(/^00/, '').replace(/^0/, '963'); });
+  p.querySelector('#mHelp').onclick = function () { closeMenu(); window.open('https://wa.me/' + SUPPORT, '_blank'); };
+
+  // عن التطبيق
+  var ab = page('about', 'عن يلا توصيله');
+  ab.body.innerHTML = '<div style="text-align:center;margin:10px 0 18px"><span class="yl-logo">🚕</span><b style="font-size:20px">يلا توصيله</b><div style="color:var(--muted)">مشوارك أسهل، بسعر واضح</div></div>'
+    + '<div class="yl-cd"><b>كيف بينحسب السعر؟</b><br>بتشوف السعر قبل ما تطلب، وبينحسب حسب طول الطريق. الدفع كاش للكابتن مباشرة.</div>'
+    + '<div class="yl-cd"><b>الأمان</b><br>بتشوف اسم الكابتن ونوع سيارته، وبتقدر تتصل فيه أو تحكيه واتساب من شاشة الرحلة.</div>'
+    + '<div style="text-align:center;color:var(--muted);font-size:12px;margin:0 0 10px">الخرائط وأسماء الأماكن: © مساهمو OpenStreetMap</div>'
+    + '<a class="yl-bt g" href="terms.html" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box">شروط الاستخدام والخصوصية</a>';
+  p.querySelector('#mAbout').onclick = ab.open;
+
+  p.querySelector('#lo').onclick = async function () {
+    await sb.auth.signOut();
+    closeMenu();
+    location.reload();
+  };
+
+  function show(session) {
+    window._ylUser = session ? session.user : null;
+    b.style.display = session ? 'block' : 'none';
+    var m = meta();
+    var first = m.first_name || (m.name || '').split(' ')[0] || '';
+    var full = m.name || ((m.first_name || '') + ' ' + (m.last_name || '')).trim();
+    p.querySelector('#mn').textContent = full || 'أهلاً فيك 👋';
+    p.querySelector('#mph').textContent = m.phone || (session ? session.user.email : '');
+    p.querySelector('#mav').textContent = first ? first.charAt(0) : '👤';
+  }
+  sb.auth.getSession().then(function (r) { show(r.data.session); });
+  sb.auth.onAuthStateChange(function (ev, session) { show(session); });
+})();
+
+(function () {
+  var stack = [], skip = 0, byBack = false;
+  window.Back = {
+    push: function (name, close) {
+      stack.push({ n: name, c: close });
+      history.pushState({ b: 1 }, '');
+    },
+    swap: function (oldName, name, close) {
+      for (var i = stack.length - 1; i >= 0; i--) {
+        if (stack[i].n === oldName) { stack[i] = { n: name, c: close }; return; }
+      }
+      this.push(name, close);
+    },
+    pop: function (name) {
+      if (byBack) return;
+      for (var i = stack.length - 1; i >= 0; i--) {
+        if (stack[i].n === name) { stack.splice(i, 1); skip++; history.back(); return; }
+      }
+    }
+  };
+  window.addEventListener('popstate', function () {
+    if (skip > 0) { skip--; return; }
+    var it = stack.pop();
+    if (it) { byBack = true; try { it.c(); } finally { byBack = false; } }
+  });
+})();
