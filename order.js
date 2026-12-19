@@ -54,6 +54,6 @@
     price:nod?null:window.tripPrice,promo_code:window.promoCode||null});
    if(o.error)throw o.error;
    say('');if(window.clearPromo)clearPromo();if(window.ylPing)ylPing('orders');if(window.ylTick)ylTick();
-  }catch(e){btn.disabled=false;var em=e.message||'';say((window.promoErr&&promoErr(em))||(em.indexOf('active_order')>-1?'عندك طلب شغّال، استنى لينتهي أو ألغيه':em.indexOf('customer_blocked')>-1?'حسابك موقوف، تواصل مع خدمة العملاء':'خطأ: '+em))}
+  }catch(e){btn.disabled=false;var em=e.message||'';say((window.promoErr&&promoErr(em))||(em.indexOf('too_many_orders')>-1?'طلبت كتير بآخر ساعة، جرّب بعد شوي':em.indexOf('driver_on_trip')>-1?'إنت بنص رحلة ككابتن، خلّصها وبعدين اطلب':em.indexOf('active_order')>-1?'عندك طلب شغّال، استنى لينتهي أو ألغيه':em.indexOf('customer_blocked')>-1?'حسابك موقوف، تواصل مع خدمة العملاء':'خطأ: '+em))}
  };
 })();

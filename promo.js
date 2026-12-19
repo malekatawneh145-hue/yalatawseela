@@ -15,7 +15,7 @@
  document.head.appendChild(css);
  var box=document.createElement('div');box.id='ylPromo';
  go.parentNode.insertBefore(box,go);
- var ERR={promo_invalid:'الكود مش صحيح أو انتهى',promo_used_up:'هالكود خلص، ما عاد يشتغل',promo_already_used:'استعملت هالكود قبل'};
+ var ERR={promo_invalid:'الكود مش صحيح أو انتهى',promo_used_up:'هالكود خلص، ما عاد يشتغل',promo_already_used:'استعملت هالكود قبل',promo_too_many:'جرّبت أكواد كتير، استنى ساعة وجرّب'};
  window.promoErr=function(m){for(var k in ERR)if((m||'').indexOf(k)>-1)return ERR[k];return null;};
  function label(p){
   if(p.percent)return 'خصم '+p.percent+'%'+(p.max_discount?' (لحد '+Math.round(p.max_discount)+' ل.س)':'');
