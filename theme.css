@@ -1,0 +1,86 @@
+/* يلا توصيله: الهوية البصرية (أحمر شامي دافي + ذهبي + عاجي) */
+:root{
+  --brand:#A93F38;--brand-dark:#8C312B;--brand-soft:#FBEDEA;
+  --gold:#C9952B;--ink:#1F1A17;--muted:#6E6560;--line:#EEE6E1;
+  --ivory:#FFFBF6;--card:#fff;--ok:#1E8E5A;--wa:#1FA855;
+  --r:18px;--shadow:0 6px 24px rgba(60,30,20,.16);
+}
+body,button,input,textarea{font-family:Cairo,system-ui,Tahoma,sans-serif}
+
+/* شريط البحث "وين رايح؟" */
+#top{top:max(12px,env(safe-area-inset-top))!important;left:12px!important;right:72px!important;min-height:56px;border-radius:var(--r)!important;box-shadow:var(--shadow)!important}
+#q{font:700 17px Cairo,sans-serif!important;color:var(--ink)!important}
+#q::placeholder{color:var(--ink);opacity:.75}
+#mb{background:var(--card)!important;color:var(--brand)!important;width:52px!important;height:56px!important;border-radius:var(--r)!important;box-shadow:var(--shadow)!important;font-size:24px!important}
+
+/* أزرار سريعة تحت البحث */
+#ylChips{position:fixed;z-index:1000;top:calc(max(12px,env(safe-area-inset-top)) + 66px);left:12px;right:12px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+#ylChips button{flex:none;display:flex;align-items:center;gap:6px;padding:8px 14px;border:0;border-radius:999px;background:var(--card);box-shadow:0 2px 10px rgba(60,30,20,.14);font:700 14px Cairo,sans-serif;color:var(--ink)}
+body.has-dest #ylChips{display:none}
+
+/* زر موقعي */
+#fab{bottom:calc(24px + env(safe-area-inset-bottom))!important;left:16px!important;width:52px!important;height:52px!important;box-shadow:var(--shadow)!important}
+body.has-dest #fab{display:none!important}
+
+/* البطاقة السفلية */
+#sheet{border-radius:26px 26px 0 0!important;padding:10px 16px calc(16px + env(safe-area-inset-bottom))!important;box-shadow:0 -8px 30px rgba(60,30,20,.18)!important}
+#sheet::before{content:"";display:block;width:44px;height:5px;border-radius:9px;background:#E3D8D2;margin:0 auto 10px}
+#msg{font:600 14px Cairo,sans-serif!important;color:var(--muted)!important;margin:0 0 6px!important}
+#ylInfo{text-align:center;font:700 15px Cairo,sans-serif;color:var(--ink);margin-bottom:10px}
+#ylInfo:empty{display:none}
+#quick{display:block!important;margin-bottom:12px!important}
+.yl-opt{width:100%;display:flex!important;flex-direction:row!important;align-items:center;gap:12px;padding:12px 14px!important;border:2px solid var(--brand)!important;border-radius:16px!important;background:var(--brand-soft)!important;color:var(--ink)!important;text-align:right;cursor:pointer}
+.yl-opt-ic{font-size:30px;line-height:1}
+.yl-opt-tx{flex:1;display:flex;flex-direction:column}
+.yl-opt-tx b{font:700 16px Cairo,sans-serif}
+.yl-opt-tx small{font:500 13px Cairo,sans-serif;color:var(--muted)}
+.yl-opt-pr{font:700 18px Cairo,sans-serif;color:var(--brand);white-space:nowrap}
+.yl-pay{display:flex;align-items:center;gap:8px;margin-top:10px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--ivory);font-size:14px}
+.yl-pay small{margin-inline-start:auto;color:var(--muted)}
+#go{height:56px!important;border-radius:16px!important;background:var(--brand)!important;font:700 18px Cairo,sans-serif!important;box-shadow:0 6px 18px rgba(169,63,56,.35)!important}
+#go:active{background:var(--brand-dark)!important}
+#go:disabled{background:#C9BDB7!important;box-shadow:none!important}
+
+/* بطاقة الكابتن وقت الرحلة */
+#ylDriver{display:none;margin-bottom:12px}
+body.ride-on #ylDriver{display:block}
+body.ride-on #quick,body.ride-on #ylInfo,body.ride-on #go,body.ride-on #msg{display:none!important}
+.yl-st{display:flex;align-items:center;gap:8px;font:700 17px Cairo,sans-serif;color:var(--ink);margin-bottom:10px}
+.yl-st i{width:10px;height:10px;border-radius:50%;background:var(--gold);animation:ylp 1.4s infinite}
+@keyframes ylp{50%{opacity:.3}}
+.yl-dc{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--ivory)}
+.yl-av{width:52px;height:52px;border-radius:50%;background:var(--brand-soft);display:grid;place-items:center;font-size:26px;flex:none}
+.yl-dc .n{flex:1;min-width:0}
+.yl-dc .n b{display:block;font:700 16px Cairo,sans-serif}
+.yl-dc .n span{display:block;font:500 13px Cairo,sans-serif;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yl-plate{display:inline-block;margin-top:2px;padding:1px 8px;border:1px solid var(--ink);border-radius:6px;font:700 13px Cairo,sans-serif;direction:ltr}
+.yl-acts{display:flex;gap:8px;margin-top:10px}
+.yl-acts a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:46px;border-radius:14px;text-decoration:none;font:700 15px Cairo,sans-serif;color:#fff;background:var(--ink)}
+.yl-acts a.wa{background:var(--wa)}
+
+/* إلغاء الطلب */
+#ylCancel{border-color:var(--line)!important;color:var(--muted)!important;border-radius:14px!important}
+
+/* شاشة الدخول */
+#ab{background:var(--ivory)!important;font-family:Cairo,sans-serif!important}
+#ab h2{color:var(--brand);font-size:26px}
+#ab input{border:1.5px solid var(--line)!important;background:#fff;font-family:Cairo,sans-serif!important}
+#ab input:focus{outline:none;border-color:var(--brand)!important}
+#ab button{border-color:var(--brand)!important;color:var(--brand)!important;font-family:Cairo,sans-serif!important;font-weight:700}
+#ab button.p{background:var(--brand)!important;color:#fff!important}
+.yl-logo{display:block;width:84px;height:84px;margin:0 auto 10px;border-radius:24px;background:var(--brand);color:#fff;font-size:44px;line-height:84px;text-align:center;box-shadow:var(--shadow)}
+.yl-tag{text-align:center;color:var(--muted);margin:-12px 0 22px}
+
+/* رسالة قصيرة */
+#ylToast{position:fixed;z-index:100003;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 120px);transform:translate(-50%,-10px);opacity:0;transition:.25s;max-width:88%;padding:10px 18px;border-radius:14px;background:var(--ink);color:#fff;font:600 14px Cairo,sans-serif;text-align:center;pointer-events:none}
+#ylToast.on{opacity:1;transform:translate(-50%,0)}
+
+/* القائمة الجانبية */
+#mp .s{border-radius:0 0 0 24px;padding:calc(24px + env(safe-area-inset-top)) 18px 18px!important;display:flex;flex-direction:column;font-family:Cairo,sans-serif}
+#mp .hd{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+#mp .hd .yl-av{width:56px;height:56px}
+#mp .hd b{display:block;font-size:17px}
+#mp .e{margin:0!important;font-size:13px!important}
+#mp button{display:flex;align-items:center;gap:12px;border:0!important;background:none!important;color:var(--ink)!important;font:700 16px Cairo,sans-serif!important;padding:14px 6px!important;margin:0!important;border-radius:12px!important;text-align:right}
+#mp button:active{background:var(--brand-soft)!important}
+#mp button.o{margin-top:auto!important;justify-content:center;background:var(--brand-soft)!important;color:var(--brand)!important}

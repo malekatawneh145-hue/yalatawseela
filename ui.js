@@ -93,23 +93,15 @@
     wrap.id='ylSheetBar';
     wrap.style.cssText='width:100%;margin-bottom:10px;font-family:Cairo,sans-serif';
 
+    // بطاقة نوع السيارة + السعر، وتحتها طريقة الدفع
     wrap.innerHTML=''
-      +'<div style="display:flex;gap:10px;margin-bottom:10px">'
-      +'  <button type="button" id="tierCar" style="flex:1;padding:10px 8px;border-radius:12px;border:2px solid #BD5F5F;background:#fff5f5;color:#222;font:700 14px Cairo,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px">'
-      +'    <span style="font-size:20px">🚗</span><span>سيارة</span>'
-      +'  </button>'
-      +'  <button type="button" id="tierEco" style="flex:1;padding:10px 8px;border-radius:12px;border:1.5px solid #e5e7eb;background:#fff;color:#4b5563;font:700 14px Cairo,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px">'
-      +'    <span style="font-size:20px">🚘</span><span>اقتصادي</span>'
-      +'  </button>'
-      +'</div>'
-      +'<div style="display:flex;align-items:center;justify-content:space-between;background:#f9fafb;border:1px solid #eceef2;border-radius:12px;padding:10px 14px">'
-      +'  <div style="display:flex;align-items:center;gap:8px;font:700 14px Cairo,sans-serif;color:#111827">'
-      +'    <span style="font-size:18px">💵</span><span>نقداً</span>'
-      +'  </div>'
-      +'  <div style="display:flex;align-items:center;gap:6px;font:700 14px Cairo,sans-serif;color:#BD5F5F">'
-      +'    <span>💰</span><span id="ylFareVal">200 ل.س</span>'
-      +'  </div>'
-      +'</div>';
+      +'<button type="button" id="tierCar" style="display:none"></button>'
+      +'<button type="button" id="tierEco" class="yl-opt">'
+      +'  <span class="yl-opt-ic">🚕</span>'
+      +'  <span class="yl-opt-tx"><b>اقتصادي</b><small id="ylEta">سيارة لـ 4 ركاب</small></span>'
+      +'  <b class="yl-opt-pr" id="ylFareVal">200 ل.س</b>'
+      +'</button>'
+      +'<div class="yl-pay"><span>💵</span><b>الدفع كاش</b><small>للكابتن مباشرة</small></div>';
 
     if(goBtn&&goBtn.parentNode===quick){
       quick.insertBefore(wrap,goBtn);
@@ -136,6 +128,7 @@
     if(bEco)bEco.onclick=function(){setTier('economy');};window.resetTierToFirst=function(){setTier('economy');};setTier('economy');
   }
 
+  window.triggerSavedPlace=triggerSavedPlace;
   function triggerSavedPlace(k){
     if(saved[k]){
       go(saved[k],true);
@@ -145,6 +138,7 @@
     }
     pending=k;
     if($('msg'))$('msg').textContent='اضغط على الخريطة لحفظ '+(k==='home'?'البيت':'الشغل');
+    if(window.toast)toast('اضغط على مكان '+(k==='home'?'البيت':'الشغل')+' بالخريطة لنحفظه 📍',4000);
   }
 
   var box=document.createElement('div');
@@ -186,6 +180,7 @@
         saved[pending]=ll;
         try{localStorage.setItem('yl_saved',JSON.stringify(saved))}catch(e){}
         if($('msg'))$('msg').textContent='تم حفظ المكان ✅';
+        if(window.toast)toast('تم حفظ المكان ✅ اضغطه مرة ثانية لتطلب عليه');
         pending=null;
         return;
       }
@@ -544,7 +539,6 @@ setInterval(function(){
 setInterval(function(){
   document.querySelectorAll('#ylFareVal').forEach(function(el){
     var p=el.parentElement;
-    if(p&&!p.dataset.sep){p.dataset.sep=1;p.style.borderRight='1px solid #ddd';p.style.paddingRight='12px';}
     if(window.noDestination===true&&el.textContent.trim()!=='--')el.textContent='--';
     if(!el.dataset.obs){el.dataset.obs=1;
       new MutationObserver(function(){if(window.noDestination===true&&el.textContent.trim()!=='--')el.textContent='--';}).observe(el,{childList:true,characterData:true,subtree:true});}

@@ -30,7 +30,7 @@ window.normSyPhone = function (v) {
   function uncover() { var c = document.getElementById('cvr'); if (c) c.remove(); }
 
   function login() {
-    view('🚕 يلا توصيله',
+    view('<span class="yl-logo">🚕</span>يلا توصيله<div class="yl-tag" style="font-size:15px;font-weight:500;margin:6px 0 0">مشوارك أسهل، بسعر واضح</div>',
       inp('e', 'الإيميل', 'email') + inp('p', 'كلمة السر', 'password')
       + '<button class="p" id="go">دخول</button><button id="new">إنشاء حساب جديد</button><button id="fg" style="border:none">نسيت كلمة السر؟</button>');
     $('fg').onclick = forgot;

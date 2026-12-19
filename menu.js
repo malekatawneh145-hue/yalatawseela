@@ -10,12 +10,17 @@
 
   var b = document.createElement('button'); b.id = 'mb'; b.textContent = '☰';
   var p = document.createElement('div'); p.id = 'mp';
-  p.innerHTML = '<div class="s"><div class="e" id="me"></div><button id="tr">🧾 رحلاتي</button><button class="o" id="lo">تسجيل الخروج</button><button id="cl">إغلاق</button></div>';
+  p.innerHTML = '<div class="s"><div class="hd"><div class="yl-av">👤</div><div><b id="mn">أهلاً 👋</b><div class="e" id="me"></div></div></div>'
+    + '<button id="tr">🧾 رحلاتي</button>'
+    + '<button id="sp">💬 الدعم عبر واتساب</button>'
+    + '<button class="o" id="lo">تسجيل الخروج</button><button id="cl" style="display:none">إغلاق</button></div>';
   document.body.appendChild(b); document.body.appendChild(p);
 
   b.onclick = function () { p.style.display = 'block'; window.Back&&Back.push('menu', function () { p.style.display = 'none'; window.Back&&Back.pop('menu'); }); };
   p.querySelector('#cl').onclick = function () { p.style.display = 'none'; window.Back&&Back.pop('menu'); };
   p.onclick = function (e) { if (e.target === p) p.style.display = 'none'; window.Back&&Back.pop('menu'); };
+  p.querySelector('#sp').onclick = function () { window.open('https://wa.me/962781972621', '_blank'); };
+
   // صفحة رحلاتي
   var tp = document.createElement('div');
   tp.style.cssText = 'position:fixed;inset:0;z-index:9002;background:#fff;display:none;flex-direction:column;direction:rtl;font-family:Cairo,sans-serif';
@@ -54,6 +59,8 @@
   function show(session) {
     b.style.display = session ? 'block' : 'none';
     p.querySelector('#me').textContent = session ? session.user.email : '';
+    var md = session && session.user.user_metadata || {};
+    p.querySelector('#mn').textContent = 'أهلاً ' + (md.first_name || (md.name || '').split(' ')[0] || '') + ' 👋';
   }
   sb.auth.getSession().then(function (r) { show(r.data.session); });
   sb.auth.onAuthStateChange(function (ev, session) { show(session); });

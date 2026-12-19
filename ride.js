@@ -1,7 +1,7 @@
 (function(){
 var FARE={opening_fee:140,min_fare:200,free_km:2,per_km:140}; function calcFare(km){var x=FARE.opening_fee+Math.max(0,km-FARE.free_km)*FARE.per_km;return Math.round(Math.max(x,FARE.min_fare));} if(typeof sb!=="undefined"){sb.from("fare_settings").select("*").eq("id",1).single().then(function(r){if(r.data)FARE=r.data;});}
  var info=document.createElement('div');
- info.style.cssText='text-align:center;font-weight:700;padding:6px';
+ info.id='ylInfo';
  var m=document.getElementById('msg');m.parentNode.insertBefore(info,m.nextSibling);
  var last='',line=null;
  setInterval(function(){
@@ -15,7 +15,7 @@ var FARE={opening_fee:140,min_fare:200,free_km:2,per_km:140}; function calcFare(
    var r=d.routes[0],km=r.distance/1000;
    var fare=calcFare(km);window.routeFare={key:key,price:fare};window.tripPrice=fare;window.tripKey=key;var fv=document.getElementById('ylFareVal');if(fv&&window.noDestination!==true)fv.textContent=fare+' ل.س';line=L.geoJSON(r.geometry,{style:{color:'#BD5F5F',weight:5}}).addTo(map);
    map.fitBounds(line.getBounds(),{padding:[60,60]});
-   info.textContent='🚗 اقتصادي · '+km.toFixed(1)+' كم · '+Math.round(r.duration/60)+' د · '+fare+' ل.س · 💵 نقداً';
+   info.textContent='🛣️ '+km.toFixed(1)+' كم  ·  ⏱️ '+Math.round(r.duration/60)+' دقيقة';var eta=document.getElementById('ylEta');if(eta)eta.textContent='سيارة لـ 4 ركاب · '+Math.round(r.duration/60)+' د';
   }).catch(function(){last='';info.textContent='تعذّر حساب الطريق'});
  },1000);
 })();

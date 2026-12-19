@@ -1,9 +1,27 @@
 (function(){
  var seen=null,carMark=null,lastStatus=null;
- var TEXT={pending:'بانتظار كابتن...',coming:'الكابتن جاي عليك 🚕',arrived:'الكابتن وصل 📍',started:'بلشت الرحلة ▶️',finished:'انتهت الرحلة ✅',cancelled:'انلغى الطلب ❌'};
+ var TEXT={pending:'عم ندوّر على كابتن',coming:'الكابتن جاي عليك 🚕',arrived:'الكابتن وصل 📍',started:'بلشت الرحلة ▶️',finished:'انتهت الرحلة ✅',cancelled:'انلغى الطلب ❌'};
 
- // زر إلغاء الطلب (بيظهر قبل ما تبلش الرحلة)
- var cancel=document.createElement('button');
+ // بطاقة الرحلة: الحالة + الكابتن + اتصال/واتساب
+ var card=document.createElement('div');card.id='ylDriver';
+ var sheet=document.getElementById('sheet');sheet.insertBefore(card,sheet.firstChild.nextSibling);
+ var SUB={pending:'بندوّر على أقرب كابتن إلك...',coming:'الكابتن بالطريق لعندك',arrived:'الكابتن ناطرك بمكانك',started:'رحلة سعيدة 🌿'};
+ function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+ function paintCard(x){
+  card.innerHTML='';
+  var st=el('div','yl-st');st.append(el('i'),el('span',null,TEXT[x.status]));card.appendChild(st);
+  if(!x.name){card.appendChild(el('div','yl-dc',SUB[x.status]||''));return}
+  var dc=el('div','yl-dc'),n=el('div','n');
+  n.append(el('b',null,x.name),el('span',null,(x.car||'').trim()||'-'),el('span',null,SUB[x.status]||''));
+  dc.append(el('div','yl-av','👤'),n);card.appendChild(dc);
+  var ph=String(x.phone||'').replace(/\D/g,'');
+  if(ph){var a=el('div','yl-acts');
+   var call=el('a',null,'📞 اتصال');call.href='tel:'+ph;
+   var wa=el('a','wa','💬 واتساب');wa.href='https://wa.me/'+ph.replace(/^00/,'').replace(/^0/,'963');wa.target='_blank';wa.rel='noopener';
+   a.append(call,wa);card.appendChild(a);}
+ }
+
+ var cancel=document.createElement('button');cancel.id='ylCancel';
  cancel.textContent='إلغاء الطلب';
  cancel.style.cssText='display:none;width:100%;height:46px;margin-top:8px;border:1px solid #BD5F5F;border-radius:16px;background:#fff;color:#BD5F5F;font:700 16px Cairo,sans-serif';
  var go=document.getElementById('go');
@@ -43,11 +61,12 @@
   if(!text||(done&&seen!==x.order_id)){window.activeRide=false;return;}
   seen=done?null:x.order_id;
   window.activeRide=!done;
-  if(x.name&&!done)text+=' | '+x.name+' | '+x.car+' | '+x.phone;
   document.getElementById('msg').textContent=text;
   go.disabled=!done;
   cancel.style.display=(s==='pending'||s==='coming'||s==='arrived')?'block':'none';
   showCar(done?{}:x);
+  document.body.classList.toggle('ride-on',!done);
+  if(!done)paintCard(x);
   if(s==='cancelled'&&lastStatus&&lastStatus!=='cancelled'&&lastStatus!=='pending')alert('انلغت الرحلة');
   lastStatus=s;
  }
