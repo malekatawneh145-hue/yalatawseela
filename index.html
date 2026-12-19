@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#A93F38">
   <link rel="manifest" href="manifest.json?v=3"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
   <title>يلا توصيله</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="vendor/cairo.css">
   <link rel="stylesheet" href="theme.css?v=2">
   <style>
     :root{--card:#fff}
@@ -53,16 +53,16 @@
   <style id="cv">#cvr{position:fixed;inset:0;background:#fff;z-index:99998}</style>
   <div id="cvr"></div><script>setTimeout(function(){var c=document.getElementById("cvr");if(c)c.remove();},4000)</script>
   <script>if(/debug/.test(location.search))window.onerror=function(m,s,l){var d=document.createElement("div");d.style.cssText="position:fixed;top:70px;left:8px;right:8px;z-index:99999;background:#c00;color:#fff;padding:8px;font:12px monospace;direction:ltr";d.textContent=m+" @"+String(s).split("/").pop()+":"+l;document.body.appendChild(d)}</script>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
-  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <script src="vendor/leaflet.js"></script>
+  <script src="vendor/maplibre-gl.js"></script>
+  <script src="vendor/leaflet-maplibre-gl.js"></script>
+  <script src="vendor/supabase.js"></script>
   <script src="supabase.js"></script>
   <script src="auth.js?v=7"></script>
   <script src="menu.js?v=3"></script>
   <script src="gate.js?v=1"></script>
-  <script src="app.js"></script>
-  <script src="ui.js?v=1797629004"></script><script src="ride.js?v=1797629945"></script><script src="order.js?v=8"></script><script src="status.js?v=6"></script><script src="rate.js?v=2"></script>
+  <script src="app.js?v=2"></script>
+  <script src="ui.js?v=1797629004"></script><script src="ride.js?v=1797629945"></script><script src="order.js?v=9"></script><script src="status.js?v=7"></script><script src="rate.js?v=3"></script>
   <script src="nearby_cars.js?v=3"></script><script src="dest.js?v=2"></script><script src="theme.js?v=1"></script><script src="alert.js?v=1"></script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});</script>
 </body>

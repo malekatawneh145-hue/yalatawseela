@@ -48,10 +48,18 @@
   var r1=el('div','r');r1.append(el('i','d'),el('span',null,x.pickup_name||'موقعي الحالي'));
   var r2=el('div','r');r2.append(el('i','s'),el('span',null,x.dest_name||'بدون وجهة'));
   var pr=el('div');pr.style.cssText='text-align:left;flex:none';
-  pr.append(el('div','pr',x.price==null?'حسب الاتفاق':Math.round(x.price)+' ل.س'),el('div','pm','💵 كاش'));
+  var wf=Number(x.wait_fee)||0;
+  pr.append(el('div','pr',x.price==null?'حسب الاتفاق':Math.round(Number(x.price)+wf)+' ل.س'),el('div','pm','💵 كاش'));
   var w=el('div');w.style.cssText='display:flex;align-items:center;gap:10px';
   var l=el('div');l.style.cssText='flex:1;min-width:0';l.append(r1,r2);
-  w.append(l,pr);b.appendChild(w);return b;
+  w.append(l,pr);b.appendChild(w);
+  // عداد الانتظار (الكابتن واقف بالرحلة، مثلاً عجقة أو وقفة)
+  if(x.wait_seconds>0){
+   var ws=Math.floor(x.wait_seconds),wt=el('div','pm','⏱ وقت انتظار '+Math.floor(ws/60)+':'+String(ws%60).padStart(2,'0')+(wf?' · +'+Math.round(wf)+' ل.س':''));
+   wt.id='ylWait';wt.style.cssText='margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:13px';
+   b.appendChild(wt);
+  }
+  return b;
  }
  function elapsed(x){
   var s=Math.max(0,Math.floor((Date.now()-new Date(x.created_at||Date.now()).getTime())/1000));
@@ -120,6 +128,7 @@
    ok.disabled=true;ok.textContent='عم نلغي...';
    selfCancel=true;
    var r=await sb.rpc('cancel_my_order',{p_reason:reason});
+   if(window.ylPing)ylPing('orders');
    if(r.error){
     selfCancel=false;ok.disabled=false;ok.textContent='تأكيد الإلغاء';
     var m=r.error.message||'';
@@ -194,6 +203,10 @@
   }finally{busy=false}
  }
  window.ylTick=tick;
+ // تحديث فوري لما الكابتن يقبل أو يغيّر الحالة (الرسالة بس بتقول "حدّث")
+ var live=sb.channel('yl-live'),lastLive=0;
+ live.on('broadcast',{event:'ride'},function(){var n=Date.now();if(n-lastLive<800||!window.activeRide)return;lastLive=n;tick();}).subscribe();
+ window.ylPing=function(ev){try{live.send({type:'broadcast',event:ev,payload:{}})}catch(e){}};
  setInterval(tick,4000);
  tick();
 })();

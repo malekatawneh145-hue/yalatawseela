@@ -53,7 +53,7 @@
     dest_name:nod?'بدون وجهة':(q.value||'مكان ع الخريطة'),dest_lat:to.lat,dest_lng:to.lng,
     price:nod?null:window.tripPrice});
    if(o.error)throw o.error;
-   say('');if(window.ylTick)ylTick();
+   say('');if(window.ylPing)ylPing('orders');if(window.ylTick)ylTick();
   }catch(e){btn.disabled=false;var em=e.message||'';say(em.indexOf('active_order')>-1?'عندك طلب شغّال، استنى لينتهي أو ألغيه':em.indexOf('customer_blocked')>-1?'حسابك موقوف، تواصل مع خدمة العملاء':'خطأ: '+em)}
  };
 })();

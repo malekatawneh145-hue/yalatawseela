@@ -1,28 +1,77 @@
+// بعد ما تخلص الرحلة: المبلغ النهائي + تقييم الكابتن
 (function(){
  var open=false;
+ var css=document.createElement('style');
+ css.textContent=''
+  +'#ylRate{position:fixed;inset:0;z-index:100000;background:var(--ivory,#FFFBF6);overflow:auto;direction:rtl;font-family:Cairo,sans-serif;color:var(--ink)}'
+  +'#ylRate .in{max-width:460px;margin:0 auto;padding:calc(22px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom))}'
+  +'#ylRate .ok1{text-align:center;font-size:52px;line-height:1}'
+  +'#ylRate h2{text-align:center;margin:6px 0 2px;font:800 22px Cairo,sans-serif}'
+  +'#ylRate .sub{text-align:center;color:var(--muted);font:600 14px Cairo,sans-serif}'
+  +'#ylRate .bill{margin:16px 0;background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 6px 22px rgba(60,30,20,.08)}'
+  +'#ylRate .tot{text-align:center;font:800 34px Cairo,sans-serif;color:var(--brand)}'
+  +'#ylRate .tl{text-align:center;color:var(--muted);font:700 13px Cairo,sans-serif;margin-bottom:8px}'
+  +'#ylRate .ln{display:flex;justify-content:space-between;padding:6px 0;border-top:1px dashed var(--line);font:600 14px Cairo,sans-serif}'
+  +'#ylRate .ln span:first-child{color:var(--muted)}'
+  +'#ylRate .drv{display:flex;align-items:center;gap:12px;margin-top:6px}'
+  +'#ylRate .stars{display:flex;justify-content:center;gap:6px;direction:ltr;margin:10px 0}'
+  +'#ylRate .stars button{border:0;background:none;font-size:40px;color:#E3D8D2;cursor:pointer;padding:0 2px;line-height:1}'
+  +'#ylRate .stars button.on{color:var(--gold)}'
+  +'#ylRate textarea{width:100%;box-sizing:border-box;min-height:70px;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;font:600 15px Cairo,sans-serif;resize:none;outline:0;background:#fff}'
+  +'#ylRate .blk{display:flex;align-items:center;gap:10px;margin:10px 0;font:700 14px Cairo,sans-serif;color:var(--muted)}'
+  +'#ylRate .blk input{accent-color:var(--brand);width:18px;height:18px}'
+  +'#ylRate .send{width:100%;height:52px;border:0;border-radius:16px;background:var(--brand);color:#fff;font:800 17px Cairo,sans-serif;cursor:pointer}'
+  +'#ylRate .send:disabled{opacity:.45}'
+  +'#ylRate .skip{width:100%;height:46px;margin-top:6px;border:0;background:none;color:var(--ink);font:800 15px Cairo,sans-serif;cursor:pointer}';
+ document.head.appendChild(css);
+ function el(t,c,x,p){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;if(p)p.appendChild(e);return e}
+ function money(n){return Math.round(Number(n)||0).toLocaleString('en')+' ل.س'}
+
+ function show(x){
+  open=true;
+  var w=el('div');w.id='ylRate';var c=el('div','in',null,w);
+  el('div','ok1','✅',c);
+  el('h2',null,'وصلت بالسلامة',c);
+  el('div','sub',(x.pickup_name||'')+(x.dest_name?' ← '+x.dest_name:'')+(x.min!=null?' · '+x.min+' دقيقة':''),c);
+
+  var bill=el('div','bill',null,c);
+  el('div','tl','المبلغ المطلوب كاش للكابتن',bill);
+  el('div','tot',x.total==null?'حسب الاتفاق':money(x.total),bill);
+  if(x.total!=null){
+   var wf=Number(x.wait_fee)||0;
+   var l1=el('div','ln',null,bill);el('span',null,'أجرة المشوار',l1);el('span',null,money(Number(x.total)-wf),l1);
+   if(wf){var l2=el('div','ln',null,bill);el('span',null,'أجرة الانتظار',l2);el('span',null,money(wf),l2);}
+  }
+
+  el('div','tl','كيف كان الكابتن '+(x.name||'')+'؟',c).style.marginTop='18px';
+  if(x.car)el('div','sub',x.car,c);
+  var stars=0,sr=el('div','stars',null,c),bs=[];
+  for(var i=1;i<=5;i++)(function(n){
+   var b=el('button',null,'★',sr);b.type='button';b.setAttribute('aria-label',n+' نجوم');
+   b.onclick=function(){stars=n;bs.forEach(function(x,j){x.classList.toggle('on',j<n)});send.disabled=false;};
+   bs.push(b);
+  })(i);
+  var note=el('textarea',null,null,c);note.placeholder='بدك تحكيلنا شي؟ (اختياري)';note.maxLength=300;
+  var bl=el('label','blk',null,c),cb=el('input',null,null,bl);cb.type='checkbox';
+  el('span',null,'ما بدي يجيني هالكابتن مرة ثانية',bl);
+  var send=el('button','send','إرسال التقييم',c);send.type='button';send.disabled=true;
+  var skip=el('button','skip','مش هلأ',c);skip.type='button';
+
+  function close(){w.remove();open=false;}
+  send.onclick=async function(){
+   send.disabled=true;send.textContent='عم نبعت...';
+   var r=await sb.rpc('rate_trip',{p_trip:x.trip,p_stars:stars,p_note:note.value.trim(),p_block:cb.checked});
+   if(r.error){send.disabled=false;send.textContent='إرسال التقييم';if(window.toast)toast('ما انبعت، جرّب كمان مرة');return;}
+   close();if(window.toast)toast(cb.checked?'شكراً! ما رح يجيك هالكابتن مرة ثانية':'شكراً على تقييمك 🌟');
+  };
+  skip.onclick=function(){try{localStorage.setItem('skip_'+x.trip,1)}catch(e){}close();};
+  document.body.appendChild(w);
+ }
+
  setInterval(async function(){
   if(open)return;
   var x=(await sb.rpc('pending_rating')).data;
   if(!x||open||localStorage.getItem('skip_'+x.trip))return;
-  open=true;
-  var stars=0,block=false,p=document.createElement('div');
-  p.style.cssText='position:fixed;inset:0;z-index:100000;background:#fff;color:#333;overflow:auto;padding:24px;text-align:center;direction:rtl';
-  p.innerHTML='<div style="font-size:70px">👤</div><button id="rb">⚠️ حظر السائق</button><h2 id="rn"></h2><div id="rs" style="font-size:44px;direction:ltr"></div><p id="ri"></p><p>رأيك يهمنا</p><textarea id="rt" placeholder="هل لديك ملاحظات" style="width:100%;height:80px"></textarea><button id="ok" style="width:80%;padding:14px;margin:16px;border:0;border-radius:30px;background:#A93F38;color:#fff;font-size:18px">ارسال</button><div id="no">إلغاء</div>';
-  document.body.appendChild(p);
-  function el(i){return p.querySelector('#'+i)}
-  el('rn').textContent=x.name;
-  for(let i=1;i<=5;i++){var s=document.createElement('span');s.textContent='☆';s.style.color='#ffb300';
-   s.onclick=function(){stars=i;[].forEach.call(el('rs').children,function(c,j){c.textContent=j<i?'★':'☆'})};el('rs').appendChild(s)}
-  var time=x.min==null?'':'🕒 الوقت: '+x.min+' دقيقة';
-  el('ri').textContent=time;
-  fetch('https://router.project-osrm.org/route/v1/driving/'+x.a+';'+x.b+'?overview=false').then(function(r){return r.json()}).then(function(d){el('ri').textContent=time+'   📍 المسافة: '+(d.routes[0].distance/1000).toFixed(2)+' كم'}).catch(function(){});
-  el('rb').onclick=function(){block=!block;this.textContent=block?'✅ رح ينحظر السائق':'⚠️ حظر السائق'};
-  el('ok').onclick=async function(){
-   if(!stars)return alert('اختار عدد النجوم');
-   var r=await sb.rpc('rate_trip',{p_trip:x.trip,p_stars:stars,p_note:el('rt').value,p_block:block});
-   if(r.error)return alert(r.error.message);
-   location.reload();
-  };
-  el('no').onclick=function(){localStorage.setItem('skip_'+x.trip,1);location.reload()};
+  show(x);
  },5000);
 })();
