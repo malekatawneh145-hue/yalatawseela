@@ -101,3 +101,11 @@ html.yl-dark .leaflet-control-attribution{color:rgba(255,255,255,.35)!important}
 body.has-dest #ylFlag{display:none}
 .leaflet-bottom{bottom:calc(18px + env(safe-area-inset-bottom))}
 body.has-dest .leaflet-bottom{bottom:0}
+/* الوضع الليلي: كروت وأزرار كانت بيضا والكتابة فاتحة (ما بتنقرا) */
+html.yl-dark{--brand:#34C77E;--brand-dark:#0E6E3D}
+html.yl-dark .yl-bt:not(.g),html.yl-dark #go,html.yl-dark .ylSh .ok,html.yl-dark #pfSave{background:#12854A!important;color:#fff!important}
+html.yl-dark #dest .box,html.yl-dark #dest .sec,html.yl-dark #dest #dresults,html.yl-dark .ylSh .sec,html.yl-dark .ylSh .st button,html.yl-dark #ylPromo .chip{background:#1B201D!important;color:var(--ink)!important;border-color:var(--line)!important}
+html.yl-dark #dest .opt b,html.yl-dark #dest .opt strong,html.yl-dark .ylSh .sec{color:var(--ink)!important}
+html.yl-dark #ylPromo .lnk,html.yl-dark #ylEx>button,html.yl-dark #ylEx>button i,html.yl-dark .ylSh .st button{color:#5BE39A!important}
+html.yl-dark [style*="color:#b91c1c"],html.yl-dark [style*="color: #b91c1c"],html.yl-dark .ylSh .er{color:#FF8A8A!important}
+html.yl-dark .leaflet-control-attribution{color:rgba(255,255,255,.5)!important}

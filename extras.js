@@ -74,7 +74,7 @@
  window.confirmPickup=function(name){return new Promise(function(done){
   var s=ylSheet('تأكيد مكان الانطلاق'),c=s.c;
   var p=document.createElement('p');p.style.cssText='margin:0 0 4px;font-size:16px';p.textContent='الكابتن رح يجي لعند:';
-  var b=document.createElement('b');b.style.cssText='display:block;font-size:18px;margin-bottom:6px';b.textContent=name||'موقعك الحالي';
+  var b=document.createElement('b');b.style.cssText='display:block;font-size:18px;margin-bottom:6px';b.textContent=name||'موقعك الحالي';var ll=window.pickupLatLng;if(window.realPlaceName&&ll){if(/^(موقعي الحالي|موقعك الحالي)$/.test(b.textContent))b.textContent=window.nearHood?nearHood(ll[0],ll[1]):b.textContent;realPlaceName(name,ll[0],ll[1]).then(function(n){if(n)b.textContent=n;});}
   var ok=document.createElement('button');ok.type='button';ok.className='ok';ok.textContent='أكيد، اطلب';
   var ch=document.createElement('button');ch.type='button';ch.className='sec';ch.textContent='غيّر مكان الانطلاق';
   c.append(p,b,ok,ch);
