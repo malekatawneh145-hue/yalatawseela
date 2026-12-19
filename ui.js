@@ -633,6 +633,7 @@ document.addEventListener('click', function(e){
 // === no price when no destination ===
 (function(){var c=document.createElement('style');c.textContent='#ylFareVal.approx::after{content:" تقريباً";font-size:.72em;font-weight:600;opacity:.75}';document.head.appendChild(c);})();
 setInterval(function(){
+  if(document.hidden)return; // التطبيق بالخلفية: ما في داعي
   document.querySelectorAll('#ylFareVal').forEach(function(el){
     var p=el.parentElement;
     if(window.noDestination===true&&el.textContent.trim()!=='حسب العداد')el.textContent='حسب العداد';
@@ -654,6 +655,7 @@ setInterval(function(){
     var q = document.getElementById('q'); if (q) q.value = '';
   }
   setInterval(function () {
+    if (document.hidden) return;
     var k = key();
     if (k !== '' && prev === '') {
       setTimeout(function () {
