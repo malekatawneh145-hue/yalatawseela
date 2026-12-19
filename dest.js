@@ -45,8 +45,8 @@
     '<div id="dhome">'+
       '<div class="ttl">أماكني</div>'+
       '<div class="sec">'+opt('dsHome','🏠','البيت','')+opt('dsWork','💼','الشغل','')+'<div id="dsFav"></div></div>'+
-      '<div class="sec">'+opt('dmap','🗺️','اختار من الخريطة','حرّك الخريطة وحط الدبوس مكان ما بدك')+opt('dskip','🚕','بدون وجهة','قول للكابتن لوين، والأجرة حسب العداد')+'</div>'+
       '<div id="drecentW" style="display:none"><div class="ttl">آخر الأماكن</div><div class="sec" id="drecent"></div></div>'+
+      '<div class="sec">'+opt('dmap','🗺️','اختار من الخريطة','حرّك الخريطة وحط الدبوس مكان ما بدك')+opt('dskip','🚕','بدون وجهة','قول للكابتن لوين، والأجرة حسب العداد')+'</div>'+
     '</div>';
   document.body.appendChild(o);
 
@@ -280,8 +280,24 @@
     r.unshift({n:name,ll:[+ll[0],+ll[1]]});
     try{localStorage.setItem('yl_recent',JSON.stringify(r.slice(0,5)))}catch(e){}
   };
+  // من السيرفر كمان (آخر وجهات الزبون)، مشان القائمة ما تضيع إذا غيّر موبايله
+  var srvRecent=null;
+  function loadSrvRecent(){
+    if(srvRecent||!window.sb)return;srvRecent=[];
+    sb.rpc('my_recent_places').then(function(r){
+      if(!Array.isArray(r.data)||!r.data.length)return;
+      srvRecent=r.data.filter(function(x){return x&&x.n&&x.ll&&isFinite(+x.ll[0])&&isFinite(+x.ll[1])});
+      drawRecent();
+    },function(){});
+  }
+  function allRecent(){
+    var seen={},out=[];
+    readRecent().concat(srvRecent||[]).forEach(function(x){if(!seen[x.n]&&out.length<5){seen[x.n]=1;out.push(x)}});
+    return out;
+  }
   function drawRecent(){
-    var r=readRecent(),box=document.getElementById('drecent');
+    loadSrvRecent();
+    var r=allRecent(),box=document.getElementById('drecent');
     box.innerHTML='';
     document.getElementById('drecentW').style.display=r.length?'block':'none';
     r.forEach(function(x){
