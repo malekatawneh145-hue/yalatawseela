@@ -217,3 +217,85 @@ begin
   values (p_order_id, v_driver_id, v_car_id) returning id into v_trip_id;
   return v_trip_id;
 end $$;
+
+-- ---------------------------------------------------------------------
+-- 7) الكابتن متصل / غير متصل: بس المتصلين بيطلعوا للزبون كسيارات قريبة
+-- ---------------------------------------------------------------------
+create or replace function public.set_my_online(p_online boolean)
+returns void language sql security definer set search_path = public as $$
+  update drivers set status = case when p_online then 'available' else 'offline' end
+  where auth_id = auth.uid() and approval = 'approved'
+$$;
+revoke execute on function public.set_my_online(boolean) from public, anon;
+grant execute on function public.set_my_online(boolean) to authenticated;
+
+create or replace function public.nearby_cars(p_lat float8, p_lng float8)
+returns json language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(json_build_object('lat', x.lat, 'lng', x.lng)), '[]'::json)
+  from (
+    select round(d.cur_lat::numeric, 3) lat, round(d.cur_lng::numeric, 3) lng
+    from drivers d
+    where d.approval = 'approved'
+      and d.status = 'available'
+      and d.loc_updated_at > now() - interval '3 minutes'
+      and km_between(p_lat, p_lng, d.cur_lat, d.cur_lng) <= 3
+      and not exists (select 1 from trips t where t.driver_id = d.id
+                      and t.status in ('coming', 'arrived', 'started'))
+    limit 15
+  ) x
+$$;
+
+-- ---------------------------------------------------------------------
+-- 8) سجل الرحلات والأرباح (الأوقات بتوقيت دمشق)
+-- ---------------------------------------------------------------------
+create or replace function public.my_driver_trips()
+returns json language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(x), '[]'::json) from (
+    select t.id, t.status, o.created_at at, o.pickup_name, o.dest_name, o.price, c.name customer
+    from trips t
+    join drivers d on d.id = t.driver_id
+    join orders o on o.id = t.order_id
+    left join customers c on c.id = o.customer_id
+    where d.auth_id = auth.uid()
+    order by o.created_at desc limit 50
+  ) x
+$$;
+
+create or replace function public.my_earnings()
+returns json language sql stable security definer set search_path = public as $$
+  with f as (
+    select o.price, (t.updated_at at time zone 'Asia/Damascus') at
+    from trips t join drivers d on d.id = t.driver_id join orders o on o.id = t.order_id
+    where d.auth_id = auth.uid() and t.status = 'finished'
+  ), n as (select now() at time zone 'Asia/Damascus' n)
+  select json_build_object(
+    'today_sum',  coalesce(sum(price) filter (where at >= date_trunc('day', n)), 0),
+    'today_cnt',  count(*) filter (where at >= date_trunc('day', n)),
+    'week_sum',   coalesce(sum(price) filter (where at >= date_trunc('day', n) - interval '6 days'), 0),
+    'week_cnt',   count(*) filter (where at >= date_trunc('day', n) - interval '6 days'),
+    'month_sum',  coalesce(sum(price) filter (where at >= date_trunc('month', n)), 0),
+    'month_cnt',  count(*) filter (where at >= date_trunc('month', n)),
+    'all_sum',    coalesce(sum(price), 0),
+    'all_cnt',    count(*))
+  from f, n
+$$;
+
+create or replace function public.my_customer_trips()
+returns json language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(x), '[]'::json) from (
+    select o.id, coalesce(t.status, o.status) status, o.created_at at,
+           o.pickup_name, o.dest_name, o.price, d.name captain
+    from orders o
+    left join trips t on t.order_id = o.id
+    left join drivers d on d.id = t.driver_id
+    where o.customer_id = my_customer_id()
+    order by o.created_at desc limit 50
+  ) x
+$$;
+
+revoke execute on function public.my_driver_trips() from public, anon;
+revoke execute on function public.my_earnings() from public, anon;
+revoke execute on function public.my_customer_trips() from public, anon;
+grant execute on function public.my_driver_trips() to authenticated;
+grant execute on function public.my_earnings() to authenticated;
+grant execute on function public.my_customer_trips() to authenticated;

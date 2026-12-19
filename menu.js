@@ -10,12 +10,41 @@
 
   var b = document.createElement('button'); b.id = 'mb'; b.textContent = '☰';
   var p = document.createElement('div'); p.id = 'mp';
-  p.innerHTML = '<div class="s"><div class="e" id="me"></div><button class="o" id="lo">تسجيل الخروج</button><button id="cl">إغلاق</button></div>';
+  p.innerHTML = '<div class="s"><div class="e" id="me"></div><button id="tr">🧾 رحلاتي</button><button class="o" id="lo">تسجيل الخروج</button><button id="cl">إغلاق</button></div>';
   document.body.appendChild(b); document.body.appendChild(p);
 
   b.onclick = function () { p.style.display = 'block'; window.Back&&Back.push('menu', function () { p.style.display = 'none'; window.Back&&Back.pop('menu'); }); };
   p.querySelector('#cl').onclick = function () { p.style.display = 'none'; window.Back&&Back.pop('menu'); };
   p.onclick = function (e) { if (e.target === p) p.style.display = 'none'; window.Back&&Back.pop('menu'); };
+  // صفحة رحلاتي
+  var tp = document.createElement('div');
+  tp.style.cssText = 'position:fixed;inset:0;z-index:9002;background:#fff;display:none;flex-direction:column;direction:rtl;font-family:Cairo,sans-serif';
+  tp.innerHTML = '<div style="display:flex;align-items:center;gap:12px;padding:max(14px,env(safe-area-inset-top)) 14px 12px;border-bottom:1px solid #eee"><span id="trb" style="font-size:24px;cursor:pointer">&#8594;</span><b style="font-size:18px">رحلاتي</b></div><div id="trl" style="flex:1;overflow:auto;padding:12px"></div>';
+  document.body.appendChild(tp);
+  function closeTrips() { tp.style.display = 'none'; window.Back && Back.pop('trips'); }
+  tp.querySelector('#trb').onclick = closeTrips;
+  p.querySelector('#tr').onclick = async function () {
+    p.style.display = 'none'; window.Back && Back.pop('menu');
+    tp.style.display = 'flex'; window.Back && Back.push('trips', function () { tp.style.display = 'none'; });
+    var l = tp.querySelector('#trl'); l.textContent = 'جاري التحميل...';
+    var r = await sb.rpc('my_customer_trips');
+    l.innerHTML = '';
+    if (r.error) { l.textContent = 'ما قدرنا نجيب الرحلات'; return; }
+    var st = { pending: 'بانتظار كابتن', accepted: 'مقبول', coming: 'الكابتن جاي', arrived: 'الكابتن وصل', started: 'بالرحلة', finished: 'منتهية ✅', cancelled: 'ملغاة ❌' };
+    (r.data || []).forEach(function (t) {
+      var c = document.createElement('div');
+      c.style.cssText = 'border:1px solid #eee;border-radius:14px;padding:12px;margin-bottom:10px;line-height:1.8';
+      var top = document.createElement('div'); top.style.cssText = 'display:flex;justify-content:space-between;font-weight:700';
+      var a = document.createElement('span'); a.textContent = t.dest_name || 'بدون وجهة';
+      var b = document.createElement('span'); b.style.color = O; b.textContent = t.price == null ? '-' : Math.round(t.price) + ' ل.س';
+      top.append(a, b);
+      var m = document.createElement('div'); m.style.cssText = 'color:#666;font-size:14px';
+      m.textContent = new Date(t.at).toLocaleString('ar-SY') + ' · ' + (st[t.status] || t.status) + (t.captain ? ' · الكابتن ' + t.captain : '');
+      c.append(top, m); l.appendChild(c);
+    });
+    if (!l.children.length) l.textContent = 'ما عندك رحلات لسا';
+  };
+
   p.querySelector('#lo').onclick = async function () {
     await sb.auth.signOut();
     p.style.display = 'none'; window.Back&&Back.pop('menu');
