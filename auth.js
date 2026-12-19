@@ -7,7 +7,7 @@ window.normSyPhone = function (v) {
 };
 
 (function () {
-  var O = '#A93F38';
+  var O = '#0B5D2E';
   var css = '#ab{position:fixed;inset:0;z-index:9999;background:#fff;display:flex;align-items:center;justify-content:center;direction:rtl;font-family:sans-serif;overflow:auto}'
     + '#ab .w{width:100%;max-width:420px;padding:24px}'
     + '#ab h2{text-align:center;margin:0 0 20px}'
@@ -57,7 +57,7 @@ window.normSyPhone = function (v) {
       inp('fn', 'الاسم الأول') + inp('ln', 'الاسم الثاني') + inp('ph', 'رقم الموبايل (09XXXXXXXX)', 'tel') + inp('e', 'الإيميل', 'email')
       + inp('p1', 'كلمة السر (8 أحرف على الأقل)', 'password') + inp('p2', 'تأكيد كلمة السر', 'password')
       + '<button class="p" id="go">إنشاء الحساب</button><button id="back">رجوع</button>'
-      + '<div style="text-align:center;font-size:13px;color:#6E6560;margin-top:8px">بإنشاء الحساب إنت موافق على <a href="terms.html" style="color:#A93F38">شروط الاستخدام والخصوصية</a></div>');
+      + '<div style="text-align:center;font-size:13px;color:#5E6862;margin-top:8px">بإنشاء الحساب إنت موافق على <a href="terms.html" style="color:#0B5D2E">شروط الاستخدام والخصوصية</a></div>');
     $('back').onclick = login;
     $('go').onclick = async function () {
       var fn = $('fn').value.trim(), ln = $('ln').value.trim(), em = $('e').value.trim();

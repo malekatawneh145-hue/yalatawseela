@@ -3,19 +3,19 @@
  var open=false;
  var css=document.createElement('style');
  css.textContent=''
-  +'#ylRate{position:fixed;inset:0;z-index:100000;background:var(--ivory,#FFFBF6);overflow:auto;direction:rtl;font-family:Cairo,sans-serif;color:var(--ink)}'
+  +'#ylRate{position:fixed;inset:0;z-index:100000;background:var(--ivory,#F6F8F7);overflow:auto;direction:rtl;font-family:Cairo,sans-serif;color:var(--ink)}'
   +'#ylRate .in{max-width:460px;margin:0 auto;padding:calc(22px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom))}'
   +'#ylRate .ok1{text-align:center;font-size:52px;line-height:1}'
   +'#ylRate h2{text-align:center;margin:6px 0 2px;font:800 22px Cairo,sans-serif}'
   +'#ylRate .sub{text-align:center;color:var(--muted);font:600 14px Cairo,sans-serif}'
-  +'#ylRate .bill{margin:16px 0;background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 6px 22px rgba(60,30,20,.08)}'
+  +'#ylRate .bill{margin:16px 0;background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 6px 22px rgba(10,40,20,.08)}'
   +'#ylRate .tot{text-align:center;font:800 34px Cairo,sans-serif;color:var(--brand)}'
   +'#ylRate .tl{text-align:center;color:var(--muted);font:700 13px Cairo,sans-serif;margin-bottom:8px}'
   +'#ylRate .ln{display:flex;justify-content:space-between;padding:6px 0;border-top:1px dashed var(--line);font:600 14px Cairo,sans-serif}'
   +'#ylRate .ln span:first-child{color:var(--muted)}'
   +'#ylRate .drv{display:flex;align-items:center;gap:12px;margin-top:6px}'
   +'#ylRate .stars{display:flex;justify-content:center;gap:6px;direction:ltr;margin:10px 0}'
-  +'#ylRate .stars button{border:0;background:none;font-size:40px;color:#E3D8D2;cursor:pointer;padding:0 2px;line-height:1}'
+  +'#ylRate .stars button{border:0;background:none;font-size:40px;color:#D5DDD8;cursor:pointer;padding:0 2px;line-height:1}'
   +'#ylRate .stars button.on{color:var(--gold)}'
   +'#ylRate textarea{width:100%;box-sizing:border-box;min-height:70px;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;font:600 15px Cairo,sans-serif;resize:none;outline:0;background:#fff}'
   +'#ylRate .blk{display:flex;align-items:center;gap:10px;margin:10px 0;font:700 14px Cairo,sans-serif;color:var(--muted)}'
@@ -32,7 +32,7 @@
   var w=el('div');w.id='ylRate';var c=el('div','in',null,w);
   el('div','ok1','✅',c);
   el('h2',null,'وصلت بالسلامة',c);
-  el('div','sub',(x.pickup_name||'')+(x.dest_name?' ← '+x.dest_name:'')+(x.min!=null?' · '+x.min+' دقيقة':''),c);
+  el('div','sub',(x.pickup_name||'')+(x.dest_name?' ← '+x.dest_name:'')+(x.min!=null?' · '+(window.fmtMin?fmtMin(x.min):x.min+' دقيقة'):''),c);
 
   var bill=el('div','bill',null,c);
   el('div','tl','المبلغ المطلوب كاش للكابتن',bill);
@@ -63,6 +63,16 @@
    var r=await sb.rpc('rate_trip',{p_trip:x.trip,p_stars:stars,p_note:note.value.trim(),p_block:cb.checked});
    if(r.error){send.disabled=false;send.textContent='إرسال التقييم';if(window.toast)toast('ما انبعت، جرّب كمان مرة');return;}
    close();if(window.toast)toast(cb.checked?'شكراً! ما رح يجيك هالكابتن مرة ثانية':'شكراً على تقييمك 🌟');
+   // رحلة حلوة: منقترح يشارك التطبيق مع أصحابه (مرة كل أسبوعين بالكثير)
+   try{var last=+localStorage.getItem('yl_share_ask')||0;
+    if(stars===5&&Date.now()-last>14*864e5&&window.ylSheet){localStorage.setItem('yl_share_ask',Date.now());
+     setTimeout(function(){var s=ylSheet('عجبتك الرحلة؟');
+      var p=document.createElement('p');p.textContent='شارك يلا توصيله مع أهلك وأصحابك، بيوصلهم رابط التطبيق.';p.style.cssText='margin:0 0 12px;font:600 15px Cairo,sans-serif;color:var(--muted)';
+      var b=document.createElement('button');b.type='button';b.textContent='شارك التطبيق';b.style.cssText='width:100%;height:52px;border:0;border-radius:16px;background:var(--brand);color:#fff;font:800 17px Cairo,sans-serif;cursor:pointer';
+      var url=location.origin+location.pathname.replace(/[^/]*$/,''),txt='جرّب يلا توصيله، تكسي بسعر واضح قبل ما تطلب:';
+      b.onclick=async function(){s.close();try{if(navigator.share){await navigator.share({title:'Yalla Tawseela',text:txt,url:url});return}}catch(e){return}location.href='https://wa.me/?text='+encodeURIComponent(txt+' '+url)};
+      s.c.append(p,b);},900);}
+   }catch(e){}
   };
   skip.onclick=function(){try{localStorage.setItem('skip_'+x.trip,1)}catch(e){}close();};
   document.body.appendChild(w);

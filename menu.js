@@ -8,6 +8,8 @@
     gift: ic('<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8S10.5 3 8 4.2 9 8 12 8zm0 0s1.5-5 4-3.8S15 8 12 8z"/>'),
     help: ic('<path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="2.5" y="13" width="4" height="6" rx="1.5"/><rect x="17.5" y="13" width="4" height="6" rx="1.5"/><path d="M19.5 19c0 1.5-2 2.5-5 2.5"/>'),
     info: ic('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/>'),
+    flag: ic('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'),
+    block: ic('<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>'),
     out: ic('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h10"/>')
   };
   var css = '#mb{position:fixed;top:12px;left:12px;z-index:9000;border:none;cursor:pointer;display:none}'
@@ -52,6 +54,8 @@
     + row('mTrips', I.trips, 'رحلاتي')
     + row('mPlaces', I.place, 'أماكني المحفوظة')
     + row('mInvite', I.gift, 'ادعُ أصحابك')
+    + row('mComplain', I.flag, 'شكوى أو غرض منسي')
+    + row('mBlocked', I.block, 'كباتن حظرتهم')
     + row('mHelp', I.help, 'خدمة العملاء')
     + row('mAbout', I.info, 'عن يلا توصيله')
     + '</div>'
@@ -91,7 +95,8 @@
     + '<label class="yl-fl">اسم العائلة<input id="pfL" autocomplete="family-name"></label>'
     + '<label class="yl-fl">رقم الموبايل<input id="pfP" type="tel" inputmode="tel" dir="ltr" placeholder="09XXXXXXXX"></label>'
     + '<label class="yl-fl">الإيميل<input id="pfE" disabled dir="ltr"></label>'
-    + '<div class="yl-er" id="pfErr"></div><button type="button" class="yl-bt" id="pfSave">حفظ</button>';
+    + '<div class="yl-er" id="pfErr"></div><button type="button" class="yl-bt" id="pfSave">حفظ</button>'
+    + '<button type="button" id="pfDel" style="display:block;margin:28px auto 0;border:0;background:none;color:#b91c1c;font:700 14px Cairo,sans-serif;text-decoration:underline;cursor:pointer">حذف حسابي</button>';
   function openProfile() {
     var m = meta(), nm = (m.name || '').split(' ');
     pf.body.querySelector('#pfF').value = m.first_name || nm[0] || '';
@@ -159,7 +164,19 @@
       }
       pl.body.appendChild(c);
     });
-    var h = el('div', null, 'بعد ما تحفظ مكان، بتلاقيه بزر واحد تحت "وين رايح؟".'); h.style.cssText = 'color:var(--muted);font-size:14px;text-align:center;margin-top:6px';
+    var names = {}; try { names = JSON.parse(localStorage.getItem('yl_saved_names') || '{}'); } catch (e) {}
+    Object.keys(saved).filter(function (k) { return k.indexOf('fav_') === 0 && saved[k]; }).forEach(function (k) {
+      var c = el('div', 'yl-cd'); c.style.cssText += ';display:flex;align-items:center;gap:12px';
+      var ico = el('span', null, '⭐'); ico.style.fontSize = '26px';
+      var tx = el('b', null, names[k] || 'مكان'); tx.style.flex = '1';
+      var del = el('button', 'yl-bt g', '✕'); del.style.cssText = 'width:auto;padding:8px 12px;font-size:14px'; del.setAttribute('aria-label', 'احذف ' + (names[k] || 'المكان'));
+      del.onclick = function () { delete saved[k]; try { localStorage.setItem('yl_saved', JSON.stringify(saved)); } catch (e) {} if (window.forgetPlace) forgetPlace(k); drawPlaces(); };
+      c.append(ico, tx, del); pl.body.appendChild(c);
+    });
+    var add = el('button', 'yl-bt g', '+ أضف مكان مفضل'); add.style.marginTop = '4px';
+    add.onclick = function () { pl.close(); setTimeout(function () { if (window.addFavPlace) addFavPlace(); }, 150); };
+    pl.body.appendChild(add);
+    var h = el('div', null, 'أماكنك محفوظة بحسابك، وبتلاقيها تحت "وين رايح؟".'); h.style.cssText = 'color:var(--muted);font-size:14px;text-align:center;margin-top:6px';
     pl.body.appendChild(h);
   }
   p.querySelector('#mPlaces').onclick = function () { drawPlaces(); pl.open(); };
@@ -170,6 +187,77 @@
     var url = location.origin + location.pathname, text = 'جرّب يلا توصيله، تكسي بسعر واضح قبل ما تطلب 🚕 ' + url;
     if (navigator.share) navigator.share({ title: 'يلا توصيله', text: text, url: url }).catch(function () {});
     else window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+  };
+
+  // شكوى أو غرض منسي
+  var cp = page('complain', 'شكوى أو غرض منسي');
+  p.querySelector('#mComplain').onclick = async function () {
+    cp.open(); var b = cp.body; b.innerHTML = '';
+    var kinds = ['نسيت غرض بالسيارة', 'مشكلة مع الكابتن', 'مشكلة بالسعر', 'مشكلة بالتطبيق', 'شي ثاني'], kind = null;
+    var trips = await sb.rpc('my_customer_trips'), last = (trips.data || []).filter(function (t) { return t.status === 'finished' && t.trip_id; })[0];
+    b.appendChild(el('div', 'yl-fl', 'شو المشكلة؟'));
+    var g = el('div'); g.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px';
+    kinds.forEach(function (k) {
+      var x = el('button', 'yl-bt g', k); x.type = 'button'; x.style.cssText = 'width:auto;padding:8px 14px;font-size:14px;border:1.5px solid transparent';
+      x.onclick = function () { kind = k; g.querySelectorAll('button').forEach(function (y) { y.style.borderColor = y === x ? 'var(--brand)' : 'transparent'; }); };
+      g.appendChild(x);
+    });
+    b.appendChild(g);
+    var t = document.createElement('textarea'); t.maxLength = 1000; t.placeholder = 'احكيلنا شو صار (مثلاً: نسيت شنطة سودا بالمقعد الخلفي)'; t.setAttribute('aria-label', 'تفاصيل الشكوى');
+    t.style.cssText = 'display:block;width:100%;box-sizing:border-box;min-height:110px;padding:12px;border:1.5px solid var(--line);border-radius:12px;font:600 15px Cairo,sans-serif;margin-bottom:10px;outline:0';
+    b.appendChild(t);
+    var lt = null;
+    if (last) { lt = el('label', 'yl-fl'); var cbx = document.createElement('input'); cbx.type = 'checkbox'; cbx.checked = true; cbx.style.cssText = 'width:auto;display:inline;margin-left:8px';
+      lt.append(cbx, document.createTextNode('عن آخر رحلة: ' + (last.dest_name || 'بدون وجهة') + ' · ' + new Date(last.at).toLocaleDateString('ar-SY'))); lt.cb = cbx; b.appendChild(lt); }
+    var er = el('div', 'yl-er'), go = el('button', 'yl-bt', 'إرسال'); go.type = 'button';
+    b.append(er, go);
+    go.onclick = async function () {
+      if (!kind) { er.textContent = 'اختار نوع المشكلة'; return; }
+      if (t.value.trim().length < 5) { er.textContent = 'اكتب شوي تفاصيل'; return; }
+      go.disabled = true;
+      var r = await sb.rpc('send_complaint', { p_app: 'passenger', p_kind: kind, p_body: t.value, p_trip: lt && lt.cb.checked ? last.trip_id : null });
+      go.disabled = false;
+      if (r.error) { er.textContent = /too_many/.test(r.error.message) ? 'بعتت شكاوي كثير اليوم، تواصل مع خدمة العملاء' : 'ما انبعتت، جرّب كمان مرة'; return; }
+      b.innerHTML = '';
+      var ok = el('div', 'yl-cd', 'وصلتنا رسالتك ✅ رقمها ' + r.data + '. رح نتواصل معك بأقرب وقت.'); b.appendChild(ok);
+      var mine = await sb.from('complaints').select('id,kind,status,admin_note,at').order('at', { ascending: false }).limit(10);
+      (mine.data || []).forEach(function (c) { var d = el('div', 'yl-cd', '#' + c.id + ' · ' + c.kind + ' · ' + (c.status === 'closed' ? 'انحلّت ✅' : 'عم نشتغل عليها') + (c.admin_note ? '\nرد الإدارة: ' + c.admin_note : '')); d.style.whiteSpace = 'pre-line'; b.appendChild(d); });
+    };
+  };
+
+  // الكباتن اللي حظرهم
+  var bl = page('blocked', 'كباتن حظرتهم');
+  async function drawBlocked() {
+    var b = bl.body; b.textContent = 'جاري التحميل...';
+    var r = await sb.rpc('my_blocked_captains'); b.innerHTML = '';
+    if (r.error) { b.textContent = 'ما قدرنا نجيب القائمة'; return; }
+    if (!(r.data || []).length) { b.appendChild(el('div', 'yl-cd', 'ما حظرت حدا. لما تقيّم كابتن فيك تختار "ما بدي هالكابتن مرة ثانية".')); return; }
+    r.data.forEach(function (d) {
+      var c = el('div', 'yl-cd'); c.style.cssText += ';display:flex;align-items:center;gap:12px';
+      var tx = el('div'); tx.style.flex = '1'; tx.append(el('b', null, d.name || 'كابتن'), el('div', null, d.car || ''));
+      var u = el('button', 'yl-bt g', 'فك الحظر'); u.style.cssText = 'width:auto;padding:8px 14px;font-size:14px';
+      u.onclick = async function () { u.disabled = true; var x = await sb.rpc('unblock_captain', { p_driver: d.driver_id }); if (x.error) { u.disabled = false; return; } if (window.toast) toast('انفك الحظر ✅'); drawBlocked(); };
+      c.append(tx, u); b.appendChild(c);
+    });
+  }
+  p.querySelector('#mBlocked').onclick = function () { bl.open(); drawBlocked(); };
+
+  // حذف الحساب
+  pf.body.querySelector('#pfDel').onclick = function () {
+    if (!window.ylSheet) return;
+    var s = ylSheet('حذف حسابي');
+    var t = el('p', null, 'حسابك رح يتوقف هلأ، ومنمسح معلوماتك الشخصية خلال 30 يوم. ما فيك ترجع عنه بعدين.');
+    t.style.cssText = 'margin:0 0 12px;font:600 15px Cairo,sans-serif;color:var(--muted)';
+    var y = el('button', 'yl-bt', 'أكيد، احذف حسابي'); y.style.background = '#b91c1c';
+    var n = el('button', 'yl-bt g', 'لا، رجوع'); n.style.marginTop = '8px';
+    n.onclick = s.close;
+    y.onclick = async function () {
+      y.disabled = true;
+      var r = await sb.rpc('request_account_deletion', { p_app: 'passenger', p_reason: null });
+      if (r.error) { y.disabled = false; if (window.toast) toast('ما زبط، جرّب كمان مرة'); return; }
+      s.close(); await sb.auth.signOut(); alert('انحذف حسابك. شكراً إنك جرّبت يلا توصيله.'); location.reload();
+    };
+    s.c.append(t, y, n);
   };
 
   // خدمة العملاء
