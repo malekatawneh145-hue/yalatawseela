@@ -150,7 +150,7 @@
       var t1 = el('b', null, x[2]), t2 = el('div', null, saved[x[0]] ? 'محفوظ ✅' : 'مش محفوظ لسا');
       t2.style.cssText = 'color:var(--muted);font-size:14px'; tx.append(t1, t2);
       var set = el('button', 'yl-bt g', saved[x[0]] ? 'تغيير' : 'حدّده'); set.style.cssText = 'width:auto;padding:8px 14px;font-size:14px';
-      set.onclick = function () { pl.close(); if (window.savePlaceOnMap) savePlaceOnMap(x[0]); };
+      set.onclick = function () { pl.close(); setTimeout(function () { if (window.savePlaceOnMap) savePlaceOnMap(x[0]); }, 150); };
       c.append(ico, tx, set);
       if (saved[x[0]]) {
         var del = el('button', 'yl-bt g', '✕'); del.style.cssText = 'width:auto;padding:8px 12px;font-size:14px';

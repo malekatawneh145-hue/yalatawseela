@@ -59,7 +59,8 @@
   barEl.id='mapPickerBar';
   barEl.innerHTML=
     '<div id="mapPickerAddr" style="font-size:14px;font-weight:700;margin-bottom:8px;text-align:center;color:#1d1d1f">حرّك الخريطة لتحديد الموقع</div>'+
-    '<button type="button" id="confirmMapPinBtn">تأكيد</button>';
+    '<button type="button" id="confirmMapPinBtn">تأكيد</button>'+
+    '<button type="button" id="cancelMapPinBtn" style="width:100%;margin-top:6px;height:40px;border:0;background:none;color:#6b6b6b;font:600 15px Cairo;cursor:pointer">إلغاء</button>';
   document.body.appendChild(barEl);
 
   var mainQ=document.getElementById('q');
@@ -83,18 +84,33 @@
     if(typeof window.hideSuggestions==='function')window.hideSuggestions();
   }
 
+  function saveKind(){return pickerMode&&pickerMode.indexOf('save:')===0?pickerMode.slice(5):null;}
+  function placeName(k){return k==='home'?'البيت':'الشغل';}
   function startMapPicker(mode){
+    var wasOpen=o.style.display==='block';
+    if(pickerMode&&window.Back)Back.pop('picker');
     pickerMode=mode;
-    hideOverlay();
+    // نبدّل صفحة "وين رايح" بالدبوس بنفس خطوة الرجوع (مشان زر الرجوع بالموبايل)
+    if(wasOpen){o.style.display='none';if(window.hideSuggestions)hideSuggestions();window.Back&&Back.swap('dest','picker',stopMapPicker);}
+    else window.Back&&Back.push('picker',stopMapPicker);
     pinEl.style.display='block';
     barEl.style.display='block';
+    var sk=saveKind();
+    document.getElementById('confirmMapPinBtn').textContent=sk?'احفظ مكان '+placeName(sk)+' ✓':'تأكيد';
     if(window.map){
+      if(sk){
+        var sv=readSaved(),start=sv[sk]||window.pickupLatLng;
+        if(start)window.map.setView(start,17);
+      }
       var c=window.map.getCenter();
-      document.getElementById('mapPickerAddr').textContent=c.lat.toFixed(5)+', '+c.lng.toFixed(5);
+      document.getElementById('mapPickerAddr').textContent=sk?'حرّك الخريطة لحد ما الدبوس يوقف على '+placeName(sk):c.lat.toFixed(5)+', '+c.lng.toFixed(5);
     }
   }
+  // حفظ البيت/الشغل: دبوس ثابت بالنص والزبون بيحرك الخريطة من تحته
+  window.savePlaceOnMap=function(k){startMapPicker('save:'+k);};
 
   function stopMapPicker(){
+    if(pickerMode&&window.Back)Back.pop('picker');
     pickerMode=null;
     pinEl.style.display='none';
     barEl.style.display='none';
@@ -102,7 +118,7 @@
 
   if(window.map){
     window.map.on('move',function(){
-      if(!pickerMode)return;
+      if(!pickerMode||saveKind())return;
       var c=window.map.getCenter();
       document.getElementById('mapPickerAddr').textContent=c.lat.toFixed(5)+', '+c.lng.toFixed(5);
     });
@@ -113,7 +129,14 @@
     var c=window.map.getCenter();
     var ll=[c.lat,c.lng];
     var txt=c.lat.toFixed(5)+', '+c.lng.toFixed(5);
-    if(pickerMode==='pickup'){
+    var sk=saveKind();
+    if(sk){
+      if(window.setSavedPlace)window.setSavedPlace(sk,ll);
+      else try{var sv=readSaved();sv[sk]=ll;localStorage.setItem('yl_saved',JSON.stringify(sv))}catch(e){}
+      drawSaved();
+      if(window.toast)toast('انحفظ مكان '+placeName(sk)+' ✅');
+      if(document.getElementById('msg'))document.getElementById('msg').textContent='انحفظ مكان '+placeName(sk)+' ✅';
+    }else if(pickerMode==='pickup'){
       if(typeof window.setPick==='function')window.setPick(ll);
       if(mainPick){mainPick.style.display='block';mainPick.value=txt;}
       dpick.value=txt;
@@ -145,12 +168,13 @@
   }
 
   document.getElementById('dback').onclick=hideOverlay;
+  document.getElementById('cancelMapPinBtn').onclick=stopMapPicker;
 
   document.getElementById('clearPick').onclick=function(){
     dpick.value='';
     if(mainPick)mainPick.value='';
     if(typeof window.setPick==='function')window.setPick(null);
-    dpick.focus();
+    dpick.focus();o.classList.remove('typing');if(window.hideSuggestions)hideSuggestions();
   };
 
   document.getElementById('clearDest').onclick=function(){
@@ -158,7 +182,7 @@
     if(mainQ)mainQ.value='';
     window.noDestination=false;
     if(typeof window.setDest==='function')window.setDest(null);
-    dq.focus();
+    dq.focus();o.classList.remove('typing');if(window.hideSuggestions)hideSuggestions();
   };
 
   var lastFocus=dq;
@@ -190,8 +214,7 @@
     dq.value='';
     hideOverlay();
     var fv=document.getElementById('ylFareVal');if(fv)fv.textContent='حسب العداد';
-    var F=window.FARE||{opening_fee:140,per_km:140,free_km:2};
-    if(document.getElementById('msg'))document.getElementById('msg').textContent='بدون وجهة ✅ الأجرة حسب العداد: فتحة '+F.opening_fee+' ل.س + '+F.per_km+' ل.س لكل كم بعد أول '+(+F.free_km)+' كم';
+    if(document.getElementById('msg'))document.getElementById('msg').textContent='تم اختيار بدون وجهة ✅';
   };
 
   window.closeDest=function(){if(o.style.display==='block')hideOverlay();};
@@ -202,16 +225,27 @@
     var sv=readSaved();
     document.querySelector('#dsHome small').textContent=sv.home?'اضغط وروح عالبيت':'ما حفظته لسا، اضغط لتحدده';
     document.querySelector('#dsWork small').textContent=sv.work?'اضغط وروح عالشغل':'ما حفظته لسا، اضغط لتحدده';
+    ['home','work'].forEach(function(k){
+      var row=document.getElementById(k==='home'?'dsHome':'dsWork'),b=row.querySelector('.ed');
+      if(!b){
+        b=document.createElement('button');b.type='button';b.className='ed';b.textContent='✎ تعديل';
+        b.style.cssText='margin-inline-start:auto;flex:none;border:1.5px solid var(--line,#eadfd6);background:#fff;color:#A93F38;border-radius:12px;padding:6px 12px;font:700 13px Cairo,sans-serif;cursor:pointer';
+        b.onclick=function(e){e.stopPropagation();window.savePlaceOnMap(k);};
+        row.appendChild(b);
+      }
+      b.style.display=sv[k]?'':'none';
+    });
   }
   function useSaved(k){
     var sv=readSaved(),name=k==='home'?'البيت':'الشغل';
+    if(!sv[k])return window.savePlaceOnMap(k); // بيسكّر الصفحة لحاله
     hideOverlay();
     if(sv[k]){
       window.noDestination=false;
       if(window.map)window.map.setView(sv[k],16);
       if(typeof window.setDest==='function')window.setDest(sv[k]);
       if(mainQ)mainQ.value=name;dq.value=name;
-    }else if(window.savePlaceOnMap)window.savePlaceOnMap(k);
+    }else window.savePlaceOnMap(k);
   }
   document.getElementById('dsHome').onclick=function(){useSaved('home');};
   document.getElementById('dsWork').onclick=function(){useSaved('work');};

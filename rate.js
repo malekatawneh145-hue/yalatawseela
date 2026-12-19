@@ -37,11 +37,6 @@
   var bill=el('div','bill',null,c);
   el('div','tl','المبلغ المطلوب كاش للكابتن',bill);
   el('div','tot',x.total==null?'حسب العداد':money(x.total),bill);
-  if(x.total!=null){
-   var wf=Number(x.wait_fee)||0;
-   var l1=el('div','ln',null,bill);el('span',null,'أجرة المشوار',l1);el('span',null,money(Number(x.total)-wf),l1);
-   if(wf){var l2=el('div','ln',null,bill);el('span',null,'أجرة الانتظار',l2);el('span',null,money(wf),l2);}
-  }
 
   el('div','tl','كيف كان الكابتن '+(x.name||'')+'؟',c).style.marginTop='18px';
   if(x.car)el('div','sub',x.car,c);

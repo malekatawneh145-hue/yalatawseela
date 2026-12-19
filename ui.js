@@ -45,9 +45,7 @@
   function calcFare(){
     var base=140;
     var minFare=200;
-    var stopSec=Number(window.stoppedSeconds||0);
-    if(!stopSec && window.stoppedMinutes){stopSec=Number(window.stoppedMinutes)*60;}
-    var waitFare=stopSec>60?(Math.floor((stopSec-60)/60)*20):0;
+    var waitFare=0; // ما في أجرة على الوقت
 
     if(window.noDestination||!window.pickupLatLng||!window.destLatLng){
       return Math.max(minFare, base+waitFare);
@@ -131,6 +129,7 @@
   window.triggerSavedPlace=triggerSavedPlace;
   window.savePlaceOnMap=function(k){pending=k;if(window.toast)toast('اضغط على مكان '+(k==='home'?'البيت':'الشغل')+' بالخريطة لنحفظه 📍',4000);};
   window.forgetPlace=function(k){delete saved[k];};
+  window.setSavedPlace=function(k,ll){saved[k]=ll;try{localStorage.setItem('yl_saved',JSON.stringify(saved))}catch(e){}};
   function triggerSavedPlace(k){
     if(saved[k]){
       go(saved[k],true);
@@ -476,7 +475,7 @@ function getBaseSyrianFare(){
   if (!stopSec && window.stoppedMinutes) {
     stopSec = Number(window.stoppedMinutes) * 60;
   }
-  var waitFare = stopSec > 60 ? (Math.floor((stopSec - 60) / 60) * 20) : 0;
+  var waitFare = 0; // ما في أجرة على الوقت
   if (window.noDestination || !window.pickupLatLng || !window.destLatLng) {
     return Math.max(minFare, base + waitFare);
   }
@@ -558,10 +557,13 @@ setInterval(function(){
 }, 250);
 
 // === no price when no destination ===
+(function(){var c=document.createElement('style');c.textContent='#ylFareVal.approx::after{content:" تقريباً";font-size:.72em;font-weight:600;opacity:.75}';document.head.appendChild(c);})();
 setInterval(function(){
   document.querySelectorAll('#ylFareVal').forEach(function(el){
     var p=el.parentElement;
     if(window.noDestination===true&&el.textContent.trim()!=='حسب العداد')el.textContent='حسب العداد';
+    // السعر مع وجهة تقريبي
+    el.classList.toggle('approx',window.noDestination!==true&&/\d/.test(el.textContent));
     if(!el.dataset.obs){el.dataset.obs=1;
       new MutationObserver(function(){if(window.noDestination===true&&el.textContent.trim()!=='حسب العداد')el.textContent='حسب العداد';}).observe(el,{childList:true,characterData:true,subtree:true});}
   });

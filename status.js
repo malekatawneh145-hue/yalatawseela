@@ -48,22 +48,16 @@
   var r1=el('div','r');r1.append(el('i','d'),el('span',null,x.pickup_name||'موقعي الحالي'));
   var r2=el('div','r');r2.append(el('i','s'),el('span',null,x.dest_name||'بدون وجهة'));
   var pr=el('div');pr.style.cssText='text-align:left;flex:none';
-  var wf=Number(x.wait_fee)||0;
   var meter=x.price==null&&x.meter_fare!=null;
-  pr.append(el('div','pr',x.price!=null?Math.round(Number(x.price)+wf)+' ل.س':meter?Math.round(Number(x.meter_fare)+wf)+' ل.س':'حسب العداد'),el('div','pm',x.price==null?'🚕 عداد · كاش':'💵 كاش'));
+  pr.append(el('div','pr',x.price!=null?Math.round(Number(x.price))+' ل.س':meter?Math.round(Number(x.meter_fare))+' ل.س':'حسب العداد'),el('div','pm',x.price==null?'🚕 عداد · كاش':'💵 كاش · تقريبي'));
   var w=el('div');w.style.cssText='display:flex;align-items:center;gap:10px';
   var l=el('div');l.style.cssText='flex:1;min-width:0';l.append(r1,r2);
   w.append(l,pr);b.appendChild(w);
-  // عداد الانتظار (الكابتن واقف بالرحلة، مثلاً عجقة أو وقفة)
+  // العداد لطلبات بدون وجهة (كيلومترات بس)
   if(meter){
    var mt=el('div','pm','🚕 العداد: '+Number(x.meter_km||0).toFixed(1)+' كم');
    mt.id='ylMeter';mt.style.cssText='margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:13px';
    b.appendChild(mt);
-  }
-  if(x.wait_seconds>0){
-   var ws=Math.floor(x.wait_seconds),wt=el('div','pm','⏱ وقت انتظار '+Math.floor(ws/60)+':'+String(ws%60).padStart(2,'0')+(wf?' · +'+Math.round(wf)+' ل.س':''));
-   wt.id='ylWait';wt.style.cssText='margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:13px';
-   b.appendChild(wt);
   }
   return b;
  }
