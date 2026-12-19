@@ -21,14 +21,17 @@ h1{margin:0 0 2px;font-size:19px;font-weight:800}
 .w{margin-top:8px;padding:6px 10px;border-radius:10px;background:#FFF4DB;color:#7a5200;font-size:13px;font-weight:600;display:none}
 .end{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:30px;font-weight:700;font-size:17px;background:#F4F7F5;z-index:600}
 .brand{color:#0B5D2E;font-weight:800}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px}
+.top a{color:#0B5D2E;font-weight:700;text-decoration:none}
+.u{margin-top:6px;color:#5F6F66;font-size:13px;font-weight:600}
 </style>
 </head>
 <body>
 <div id="map" role="img" aria-label="خريطة مكان السيارة"></div>
-<div class="card" id="c" aria-live="polite"><h1 id="t">عم نحمّل الرحلة…</h1><p class="s" id="sub"></p>
+<div class="card" id="c" aria-live="polite"><div class="top"><span class="brand">🚕 يلا توصيله</span><a href="./">نزّل التطبيق</a></div><h1 id="t">عم نحمّل الرحلة…</h1><p class="s" id="sub"></p>
 <div class="car" id="car"></div>
 <div class="r"><i class="d"></i><span id="pk"></span></div><div class="r"><i class="q"></i><span id="ds"></span></div>
-<div class="w" id="wk">نت الكابتن ضعيف هلأ، آخر موقع ممكن يكون قديم شوي</div></div>
+<div class="u" id="upd"></div><div class="w" id="wk">نت الكابتن ضعيف هلأ، آخر موقع ممكن يكون قديم شوي</div></div>
 <div class="end" id="end"><div><div class="brand">Yalla Tawseela</div><p id="endT">الرابط خلص أو الرحلة انتهت.</p></div></div>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/supabase.js"></script>
@@ -55,6 +58,9 @@ h1{margin:0 0 2px;font-size:19px;font-weight:800}
   if(x.plate){var p=document.createElement('span');p.className='pl';p.textContent=x.plate;c.appendChild(p)}
   g('pk').textContent=x.pickup_name||'مكان الانطلاق';g('ds').textContent=x.dest_name||'بدون وجهة';
   g('wk').style.display=+x.seen_s>90?'block':'none';
+  // قديش صرلو موقع السيارة
+  var ss=x.seen_s==null?null:+x.seen_s;
+  g('upd').textContent=ss==null?'':ss<20?'موقع السيارة مباشر 🟢':ss<60?'آخر تحديث لموقع السيارة قبل '+ss+' ثانية':ss<3600?'آخر تحديث لموقع السيارة قبل '+Math.round(ss/60)+' دقيقة':'';
   if(x.pickup_lat!=null&&!pk)pk=L.marker([x.pickup_lat,x.pickup_lng],{icon:dot('#1E8E5A')}).addTo(map);
   if(x.dest_lat!=null){if(ds)ds.setLatLng([x.dest_lat,x.dest_lng]);else ds=L.marker([x.dest_lat,x.dest_lng],{icon:dot('#CE1126')}).addTo(map)}
   if(x.drv_lat!=null){
