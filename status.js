@@ -178,6 +178,7 @@
   if(busy)return;busy=true;
   try{
    var r=await sb.rpc('my_ride');
+   if(window.ylNet)ylNet(!(r.error&&(!navigator.onLine||/fetch|network|load failed|timeout/i.test(r.error.message||''))));
    if(r.error||!r.data)return;
    var x=r.data,s=x.status,done=s==='finished'||s==='cancelled';
    var text=TEXT[s];
@@ -189,6 +190,11 @@
    go.disabled=!done;
    cancel.style.display=(s==='pending'||s==='coming'||s==='arrived')?'block':'none';
    showCar(done?{}:x);
+   // نت الكابتن ضعيف: آخر موقع منه أقدم من 75 ثانية، الرحلة مكمّلة عادي
+   var wk=document.getElementById('ylWeak');
+   var weak=!done&&(s==='coming'||s==='arrived'||s==='started')&&+x.drv_seen_s>75;
+   if(weak&&!wk){wk=document.createElement('div');wk.id='ylWeak';wk.setAttribute('role','status');wk.style.cssText='margin:6px auto 0;padding:6px 10px;border-radius:10px;background:#FFF4DB;color:#7a5200;font-size:13px;font-weight:600;text-align:center;max-width:340px';wk.textContent='📶 نت الكابتن ضعيف هلأ، الرحلة مكمّلة عادي';var m=document.getElementById('msg');m.parentNode.insertBefore(wk,m.nextSibling);}
+   if(wk)wk.style.display=weak?'block':'none';
    document.body.classList.toggle('ride-on',!done);
    if(done){clearInterval(timerH);if(selfCancel||s==='finished')closeCx();}
    else if(s!=='pending'||s!==lastStatus)paintCard(x); // البحث ما بنعيد رسمه كل مرة مشان ما يرجع العداد والحركة
