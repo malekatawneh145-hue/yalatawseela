@@ -46,5 +46,6 @@
   box.querySelector('button').onclick=closed;
  }
  window.clearPromo=closed;
+ window.usePromoCode=function(c){open();var i=box.querySelector('input');i.value=c;box.querySelector('.ap').click();};
  closed();
 })();

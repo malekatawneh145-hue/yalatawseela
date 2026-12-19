@@ -10,6 +10,7 @@
     info: ic('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/>'),
     flag: ic('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'),
     block: ic('<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>'),
+    gear: ic('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'),
     out: ic('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h10"/>')
   };
   var css = '#mb{position:fixed;top:12px;left:12px;z-index:9000;border:none;cursor:pointer;display:none}'
@@ -57,6 +58,7 @@
     + row('mComplain', I.flag, 'شكوى أو غرض منسي')
     + row('mBlocked', I.block, 'كباتن حظرتهم')
     + row('mHelp', I.help, 'خدمة العملاء')
+    + row('mSettings', I.gear, 'الإعدادات')
     + row('mAbout', I.info, 'عن يلا توصيله')
     + '</div>'
     + '<div class="ft"><button type="button" class="lo" id="lo">' + I.out + ' تسجيل الخروج</button><div class="vr">يلا توصيله · مشوارك أسهل، بسعر واضح</div></div>'
@@ -139,9 +141,34 @@
       var m = el('div', null, new Date(t.at).toLocaleString('ar-SY') + ' · ' + (stx[t.status] || t.status) + (t.captain ? ' · الكابتن ' + t.captain : ''));
       m.style.cssText = 'color:var(--muted);font-size:14px';
       c.append(top, m); l.appendChild(c);
+      if (t.status === 'finished') { c.style.cursor = 'pointer'; c.setAttribute('role', 'button'); c.setAttribute('aria-label', 'فاتورة الرحلة لـ ' + (t.dest_name || 'بدون وجهة')); c.onclick = function () { receipt(t); }; }
     });
     if (!l.children.length) l.textContent = 'ما عندك رحلات لسا';
   };
+
+  // فاتورة الرحلة: تفاصيلها وبتنشارك كنص
+  function receipt(t) {
+    if (!window.ylSheet) return;
+    var s = ylSheet('فاتورة الرحلة');
+    var paid = Math.round((+t.price || 0) - (+t.discount || 0));
+    var rows = [['التاريخ', new Date(t.at).toLocaleString('ar-SY')], ['من', t.pickup_name || 'موقعي'], ['إلى', t.dest_name || 'بدون وجهة'],
+      ['المسافة', t.km != null ? (+t.km).toFixed(1) + ' كم' : null], ['الوقت', t.minutes != null ? (window.fmtMin ? fmtMin(t.minutes) : t.minutes + ' دقيقة') : null],
+      ['الكابتن', t.captain], ['السيارة', [t.car, t.plate].filter(Boolean).join(' · ') || null],
+      ['الأجرة', Math.round(+t.price || 0) + ' ل.س'], ['خصم' + (t.promo_code ? ' (' + t.promo_code + ')' : ''), +t.discount ? '-' + Math.round(t.discount) + ' ل.س' : null],
+      ['المدفوع كاش', paid + ' ل.س']].filter(function (r) { return r[1] != null && r[1] !== ''; });
+    rows.forEach(function (r, i) {
+      var d = el('div'); d.style.cssText = 'display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font:600 15px Cairo,sans-serif' + (i === rows.length - 1 ? ';font-weight:800;color:var(--brand);border:0;font-size:17px' : '');
+      var k = el('span', null, r[0]); k.style.color = 'var(--muted)'; var v = el('b', null, r[1]); v.style.textAlign = 'left';
+      d.append(k, v); s.c.appendChild(d);
+    });
+    var sh = el('button', 'yl-bt', 'شارك الفاتورة'); sh.style.marginTop = '12px';
+    sh.onclick = function () {
+      var txt = 'فاتورة رحلة - يلا توصيله\n' + rows.map(function (r) { return r[0] + ': ' + r[1]; }).join('\n');
+      if (navigator.share) navigator.share({ title: 'فاتورة رحلة', text: txt }).catch(function () {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { if (window.toast) toast('انسخت الفاتورة'); });
+    };
+    s.c.appendChild(sh);
+  }
 
   // أماكني المحفوظة (البيت والشغل)
   var pl = page('places', 'أماكني المحفوظة');
@@ -181,13 +208,47 @@
   }
   p.querySelector('#mPlaces').onclick = function () { drawPlaces(); pl.open(); };
 
-  // ادعُ أصحابك
-  p.querySelector('#mInvite').onclick = function () {
-    closeMenu();
-    var url = location.origin + location.pathname, text = 'جرّب يلا توصيله، تكسي بسعر واضح قبل ما تطلب 🚕 ' + url;
-    if (navigator.share) navigator.share({ title: 'يلا توصيله', text: text, url: url }).catch(function () {});
-    else window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
-  };
+  // ادعُ أصحابك: كودك بتبعته، صاحبك بياخد خصم لأول رحلة، وإنت بتاخد خصم لما يخلّص رحلته الأولى
+  var iv = page('invite', 'ادعُ أصحابك');
+  async function drawInvite() {
+    var b = iv.body; b.textContent = 'جاري التحميل...';
+    var r = await sb.rpc('my_invite'); b.innerHTML = '';
+    if (r.error || !r.data) { b.appendChild(el('div', 'yl-cd', 'لازم تطلب رحلة وحدة على الأقل لتاخد كود دعوة.')); return; }
+    var d = r.data, pct = d.percent || 20;
+    var top = el('div', 'yl-cd'); top.style.textAlign = 'center';
+    top.append(el('div', null, 'ابعت كودك لأصحابك. صاحبك بياخد خصم ' + pct + '% على أول رحلة، وإنت بتاخد خصم ' + pct + '% لما يخلّص رحلته الأولى.'));
+    var code = el('div', null, d.code); code.style.cssText = 'font:800 30px Cairo,sans-serif;letter-spacing:4px;color:var(--brand);margin:10px 0;direction:ltr';
+    var sh = el('button', 'yl-bt', 'شارك كودي'); sh.type = 'button';
+    sh.onclick = function () {
+      var url = location.origin + location.pathname, text = 'جرّب يلا توصيله، وادخل كود الدعوة ' + d.code + ' من القائمة ← "ادعُ أصحابك" وبتاخد خصم ' + pct + '% على أول رحلة 🚕 ' + url;
+      if (navigator.share) navigator.share({ title: 'يلا توصيله', text: text }).catch(function () {}); else window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+    };
+    top.append(code, sh, el('div', null, 'صحابك اللي سجّلوا بكودك: ' + (d.friends || 0)));
+    b.appendChild(top);
+    function codeCard(title, c) {
+      var x = el('div', 'yl-cd'); x.style.cssText += ';display:flex;align-items:center;gap:10px';
+      var t = el('div'); t.style.flex = '1'; t.append(el('b', null, title)); var cc = el('div', null, c); cc.style.direction = 'ltr'; cc.style.textAlign = 'right'; t.appendChild(cc);
+      var u = el('button', 'yl-bt g', 'استعمله'); u.type = 'button'; u.style.cssText = 'width:auto;padding:8px 14px;font-size:14px';
+      u.onclick = function () { iv.close(); setTimeout(function () { if (window.usePromoCode) usePromoCode(c); if (window.toast) toast('حدد وجهتك، والكود محطوط'); }, 200); };
+      x.append(t, u); b.appendChild(x);
+    }
+    if (d.welcome) codeCard('كود الترحيب تبعك', d.welcome);
+    (d.rewards || []).forEach(function (w) { if (!w.used) codeCard('مكافأة دعوة 🎁', w.code); });
+    if (!d.welcome) {
+      var f = el('div', 'yl-cd'); f.appendChild(el('b', null, 'عندك كود من صاحبك؟'));
+      var i = document.createElement('input'); i.maxLength = 10; i.placeholder = 'اكتب الكود'; i.setAttribute('aria-label', 'كود الدعوة');
+      i.style.cssText = 'display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:12px;border:1.5px solid var(--line);border-radius:12px;font:700 16px Cairo,sans-serif;direction:ltr;text-transform:uppercase';
+      var er = el('div', 'yl-er'), go = el('button', 'yl-bt g', 'فعّل الكود'); go.type = 'button';
+      go.onclick = async function () {
+        if (!i.value.trim()) return;
+        go.disabled = true; var x = await sb.rpc('use_invite', { p_code: i.value }); go.disabled = false;
+        if (x.error) { var m = x.error.message; er.textContent = /invalid/.test(m) ? 'الكود مش صحيح' : /own/.test(m) ? 'هاد كودك إنت' : /used/.test(m) ? 'استعملت كود دعوة من قبل' : /not_new/.test(m) ? 'الكود بس للحسابات الجديدة' : /limit/.test(m) ? 'هالكود استعمل كثير اليوم، جرّب بكرا' : 'ما زبط، جرّب كمان مرة'; return; }
+        if (window.toast) toast('تم! عندك خصم على أول رحلة 🎉'); drawInvite();
+      };
+      f.append(i, er, go); b.appendChild(f);
+    }
+  }
+  p.querySelector('#mInvite').onclick = function () { iv.open(); drawInvite(); };
 
   // شكوى أو غرض منسي
   var cp = page('complain', 'شكوى أو غرض منسي');
@@ -259,6 +320,42 @@
     };
     s.c.append(t, y, n);
   };
+
+  // الإعدادات: وضع ليلي، خط أكبر، توفير الإنترنت
+  var sp = page('settings', 'الإعدادات');
+  function drawSettings() {
+    var b = sp.body; b.innerHTML = '';
+    function toggle(label, sub, on, f) {
+      var c = el('label', 'yl-cd'); c.style.cssText += ';display:flex;align-items:center;gap:12px;cursor:pointer';
+      var tx = el('div'); tx.style.flex = '1'; tx.append(el('b', null, label)); var sm = el('div', null, sub); sm.style.cssText = 'color:var(--muted);font-size:13px'; tx.appendChild(sm);
+      var i = document.createElement('input'); i.type = 'checkbox'; i.checked = on; i.style.cssText = 'width:24px;height:24px;accent-color:var(--brand)';
+      i.onchange = function () { f(i.checked); };
+      c.append(tx, i); b.appendChild(c);
+    }
+    var P = window.ylPrefs;
+    if (!P) return;
+    b.appendChild(el('div', 'yl-fl', 'الشكل'));
+    var d = el('div', 'yl-cd'); d.appendChild(el('b', null, 'الوضع الليلي'));
+    var g = el('div'); g.style.cssText = 'display:flex;gap:8px;margin-top:8px';
+    [['off', 'نهاري'], ['on', 'ليلي'], ['auto', 'حسب الموبايل']].forEach(function (o) {
+      var x = el('button', 'yl-bt g', o[1]); x.type = 'button'; x.style.cssText = 'flex:1;padding:10px 6px;font-size:14px;border:1.5px solid ' + ((P.get('dark') || 'off') === o[0] ? 'var(--brand)' : 'transparent');
+      x.onclick = function () { P.set('dark', o[0]); drawSettings(); };
+      g.appendChild(x);
+    });
+    d.appendChild(g); b.appendChild(d);
+    toggle('خط أكبر', 'الكتابة والأزرار أكبر وأوضح', !!P.get('big'), function (v) { P.set('big', v); });
+    b.appendChild(el('div', 'yl-fl', 'اللغة'));
+    var lg = el('div', 'yl-cd'); var lgr = el('div'); lgr.style.cssText = 'display:flex;gap:8px';
+    [['ar', 'عربي'], ['en', 'English']].forEach(function (o) {
+      var x = el('button', 'yl-bt g', o[1]); x.type = 'button'; x.setAttribute('data-nolang', '1'); x.style.cssText = 'flex:1;padding:10px 6px;font-size:14px;border:1.5px solid ' + ((window.ylLang || 'ar') === o[0] ? 'var(--brand)' : 'transparent');
+      x.onclick = function () { if ((window.ylLang || 'ar') !== o[0] && window.setLang) window.setLang(o[0]); };
+      lgr.appendChild(x);
+    });
+    lg.appendChild(lgr); b.appendChild(lg);
+    b.appendChild(el('div', 'yl-fl', 'الإنترنت'));
+    toggle('توفير الإنترنت', 'منحدّث السيارات القريبة أقل، وما منجيب أسماء الشوارع من النت', !!P.get('save'), function (v) { P.set('save', v); });
+  }
+  p.querySelector('#mSettings').onclick = function () { drawSettings(); sp.open(); };
 
   // خدمة العملاء
   var SUPPORT = '962781972621';

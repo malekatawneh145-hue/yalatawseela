@@ -30,7 +30,7 @@
     var lat=ll.lat!==undefined?ll.lat:ll[0];
     var lng=ll.lng!==undefined?ll.lng:ll[1];
     if(dest)dest.setLatLng([lat,lng]);
-    else dest=L.marker([lat,lng],{draggable:true,icon:window.createDestIcon()}).addTo(window.map);
+    else dest=L.marker([lat,lng],{draggable:true,title:'الوجهة (اسحبها لتغيّرها)',icon:window.createDestIcon()}).addTo(window.map);
     dest.off('dragend').on('dragend',function(){
       var p=dest.getLatLng();
       window.destLatLng=[p.lat,p.lng];
@@ -203,6 +203,19 @@
     });
   }
 
+  // الزبون رفض إذن الموقع (أو ما قدرنا نجيبه): شرح بسيط + يحدد مكانه بإيده
+  var helpShown=false;
+  function locationHelp(denied){
+    if(helpShown||!window.ylSheet)return;helpShown=true;
+    var s=ylSheet(denied?'الموقع مسكّر':'ما قدرنا نلاقي موقعك');
+    var p=document.createElement('p');p.style.cssText='margin:0 0 12px;font:600 15px Cairo,sans-serif;color:var(--muted);white-space:pre-line';
+    p.textContent=denied?'مشان الكابتن يعرف وين يجي، فعّل الموقع للتطبيق:\n• من إعدادات المتصفح ← الأذونات ← الموقع ← سماح\n• أو حدد مكانك على الخريطة بإيدك هلأ':'تأكد إن الـ GPS شغّال بالموبايل، أو حدد مكانك على الخريطة.';
+    var a=document.createElement('button');a.type='button';a.className='ok';a.textContent='حدد مكاني على الخريطة';
+    a.onclick=function(){s.close();if(window.pickPickupOnMap)pickPickupOnMap();};
+    var b=document.createElement('button');b.type='button';b.className='sec';b.textContent='جرّب كمان مرة';
+    b.onclick=function(){s.close();helpShown=false;locateMe(false);};
+    s.c.append(p,a,b);
+  }
   function locateMe(silent){
     if(!navigator.geolocation)return;
     if(!silent&&$('msg'))$('msg').textContent='جاري تحديد موقعك...';
@@ -223,8 +236,9 @@
       }
       if($('msg'))$('msg').textContent='تم تحديد موقعك الحالي تلقائياً';
       updatePriceUI();
-    },function(){
+    },function(err){
       if(!silent&&$('msg'))$('msg').textContent='تعذر تحديد موقعك، تأكد من تفعيل الموقع';
+      if(!window.pickupLatLng)locationHelp(err&&err.code===1);
     },{enableHighAccuracy:true,timeout:15000});
   }
 
@@ -309,7 +323,7 @@
     updatePriceUI();
     if(!window.map)return;
     if(pickM)pickM.setLatLng([lat,lng]);
-    else pickM=L.marker([lat,lng],{draggable:true,icon:window.createPickupIcon()}).addTo(window.map);
+    else pickM=L.marker([lat,lng],{draggable:true,title:'مكان الانطلاق (اسحبه لتغيّره)',icon:window.createPickupIcon()}).addTo(window.map);
     pickM.off('dragend').on('dragend',function(){
       var p=pickM.getLatLng();
       window.pickupLatLng=[p.lat,p.lng];
