@@ -354,7 +354,10 @@
     if(bd>3)return 'قرب '+(best.c||best.n);
     return (bd<0.6?best.n:'قرب '+best.n)+city;
   };
+  // أسماء الشوارع بتنحفظ بالموبايل (أقل طلبات لسيرفر الأسماء المجاني)
   var nameCache={},lastRev=0;
+  try{nameCache=JSON.parse(localStorage.getItem('yl_pn')||'{}')||{}}catch(e){nameCache={}}
+  function keepName(k,n){nameCache[k]=n;try{var ks=Object.keys(nameCache);if(ks.length>300)ks.slice(0,ks.length-300).forEach(function(x){delete nameCache[x]});localStorage.setItem('yl_pn',JSON.stringify(nameCache))}catch(e){}}
   window.placeName=function(lat,lng){
     var k=lat.toFixed(4)+','+lng.toFixed(4);
     if(nameCache[k])return Promise.resolve(nameCache[k]);
@@ -373,7 +376,7 @@
       if(parts.length>2)parts=road?[road,city]:[area,city];
       var n=parts.length?parts.join('، '):((j&&j.name)||quick);
       if(/^\s*$/.test(n))n=quick;
-      nameCache[k]=n;return n;
+      keepName(k,n);return n;
     }).catch(function(){return quick});
   };
   // بيحط اسم المكان بخانة، بس إذا ما تغيّرت بالنص

@@ -3,7 +3,7 @@ d,repo,rev=sys.argv[1],sys.argv[2],sys.argv[3]
 ribbon=('<meta name="robots" content="noindex,nofollow">'
  '<div id="ylStg" style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483646;'
  'background:#E8A317;color:#151816;font:700 11px/1 sans-serif;padding:3px 10px 4px;border-radius:0 0 8px 8px;'
- 'pointer-events:none;opacity:.92">نسخة تجربة · '+rev+'</div>')
+ 'pointer-events:none;opacity:.92">نسخة تجربة · الطلبات حقيقية · '+rev+'</div>')
 for f in os.listdir(d):
   if f.endswith('.html'):
     p=os.path.join(d,f);s=open(p,encoding='utf-8').read()
