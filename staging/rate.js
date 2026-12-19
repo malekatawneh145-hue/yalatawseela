@@ -16,7 +16,10 @@
   +'#ylRate .drv{display:flex;align-items:center;gap:12px;margin-top:6px}'
   +'#ylRate .stars{display:flex;justify-content:center;gap:6px;direction:ltr;margin:10px 0}'
   +'#ylRate .stars button{border:0;background:none;font-size:40px;color:#D5DDD8;cursor:pointer;padding:0 2px;line-height:1}'
-  +'#ylRate .stars button.on{color:var(--gold)}'
+  +'#ylRate .stars button.on{color:#F5B301}'
+  +'#ylRate .tags{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:2px 0 12px}'
+  +'#ylRate .tags button{border:1.5px solid var(--line);background:var(--card,#fff);color:var(--ink);border-radius:999px;padding:7px 14px;font:700 14px Cairo,sans-serif;cursor:pointer}'
+  +'#ylRate .tags button.on{border-color:var(--brand);background:var(--brand-soft,#E6F4EC);color:var(--brand)}'
   +'#ylRate textarea{width:100%;box-sizing:border-box;min-height:70px;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;font:600 15px Cairo,sans-serif;resize:none;outline:0;background:#fff}'
   +'#ylRate .blk{display:flex;align-items:center;gap:10px;margin:10px 0;font:700 14px Cairo,sans-serif;color:var(--muted)}'
   +'#ylRate .blk input{accent-color:var(--brand);width:18px;height:18px}'
@@ -48,9 +51,21 @@
   var stars=0,sr=el('div','stars',null,c),bs=[];
   for(var i=1;i<=5;i++)(function(n){
    var b=el('button',null,'★',sr);b.type='button';b.setAttribute('aria-label',n+' نجوم');
-   b.onclick=function(){stars=n;bs.forEach(function(x,j){x.classList.toggle('on',j<n)});send.disabled=false;};
+   b.onclick=function(){stars=n;bs.forEach(function(x,j){x.classList.toggle('on',j<n)});send.disabled=false;drawTags();};
    bs.push(b);
   })(i);
+  // كبسات سريعة بعد النجوم (مدح أو مشكلة)، بتنبعت مع الملاحظة
+  var GOOD=['سواقة آمنة','سيارة نضيفة','كابتن محترم','وصل بالوقت'],BAD=['سواقة سريعة','السيارة مش نضيفة','تأخّر','أخد طريق أطول','تعامل مش منيح'];
+  var tg=el('div','tags',null,c),picked={},tagSet=null;
+  function drawTags(){
+   var set=stars>=4?GOOD:BAD;if(set===tagSet)return;tagSet=set;picked={};tg.innerHTML='';
+   set.forEach(function(t){var b=el('button',null,t,tg);b.type='button';b.setAttribute('aria-pressed','false');
+    b.onclick=function(){picked[t]=!picked[t];b.classList.toggle('on',picked[t]);b.setAttribute('aria-pressed',String(!!picked[t]));};});
+  }
+  function noteText(){
+   var t=(tagSet||[]).filter(function(k){return picked[k]}).join(' · '),n=note.value.trim();
+   return (t&&n?t+' — '+n:t||n).slice(0,300);
+  }
   var note=el('textarea',null,null,c);note.placeholder='بدك تحكيلنا شي؟ (اختياري)';note.maxLength=300;
   var bl=el('label','blk',null,c),cb=el('input',null,null,bl);cb.type='checkbox';
   el('span',null,'ما بدي يجيني هالكابتن مرة ثانية',bl);
@@ -60,7 +75,7 @@
   function close(){w.remove();open=false;}
   send.onclick=async function(){
    send.disabled=true;send.textContent='عم نبعت...';
-   var r=await sb.rpc('rate_trip',{p_trip:x.trip,p_stars:stars,p_note:note.value.trim(),p_block:cb.checked});
+   var r=await sb.rpc('rate_trip',{p_trip:x.trip,p_stars:stars,p_note:noteText(),p_block:cb.checked});
    if(r.error){send.disabled=false;send.textContent='إرسال التقييم';if(window.toast)toast('ما انبعت، جرّب كمان مرة');return;}
    close();if(window.toast)toast(cb.checked?'شكراً! ما رح يجيك هالكابتن مرة ثانية':'شكراً على تقييمك 🌟');
    // رحلة حلوة: منقترح يشارك التطبيق مع أصحابه (مرة كل أسبوعين بالكثير)

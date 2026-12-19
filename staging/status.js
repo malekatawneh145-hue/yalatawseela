@@ -86,7 +86,7 @@
   if(x.name){
    var dc=el('div','yl-dc'),n=el('div','n');
    var nm=el('b',null,x.name);
-   if(x.rating!=null){var rt=el('small',null,' ⭐ '+x.rating);rt.style.cssText='color:var(--gold);font-weight:800';nm.appendChild(rt);}
+   if(x.rating!=null){var rt=el('small',null,' ⭐ '+x.rating);rt.style.cssText='color:#C98F00;font-weight:800';nm.appendChild(rt);}
    n.append(nm,el('span',null,(x.car||'').trim()||'-'),el('span',null,SUB[x.status]||''));
    dc.append(el('div','yl-av','👤'),n);card.appendChild(dc);
    var ph=String(x.phone||'').replace(/\D/g,'');
