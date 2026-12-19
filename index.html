@@ -9,9 +9,9 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&display=swap">
-  <link rel="stylesheet" href="theme.css?v=1">
+  <link rel="stylesheet" href="theme.css?v=2">
   <style>
-    :root{--brand:#BD5F5F;--brand-dark:#A04F4F;--ink:#1d1d1f;--muted:#6b6b70;--card:#fff;--shadow:0 4px 16px rgba(0,0,0,.18)}
+    :root{--card:#fff}
     *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
     body{margin:0;font-family:Cairo,sans-serif;color:var(--ink)}
     #map{position:fixed;inset:0}
@@ -38,15 +38,15 @@
 <body>
   <div id="map"></div>
   <div id="top" class="fl">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#BD5F5F" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A93F38" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     <input id="q" placeholder="وين رايح؟" enterkeyhint="search">
   </div>
-  <button id="fab" class="fl" aria-label="موقعي"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#BD5F5F" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg></button>
+  <button id="fab" class="fl" aria-label="موقعي"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#A93F38" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg></button>
   <div id="sheet">
     <p id="msg">اختر نقطة بداية الرحلة والوجهة على الخريطة</p>
     <div id="quick">
-      <button class="q" id="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#BD5F5F" stroke-width="2.2" stroke-linecap="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>البيت</button>
-      <button class="q" id="work"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#BD5F5F" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/></svg>الشغل</button>
+      <button class="q" id="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A93F38" stroke-width="2.2" stroke-linecap="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>البيت</button>
+      <button class="q" id="work"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A93F38" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/></svg>الشغل</button>
     </div>
     <button id="go">اطلب سيارة</button>
   </div>
@@ -58,11 +58,11 @@
   <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
   <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
   <script src="supabase.js"></script>
-  <script src="auth.js?v=6"></script>
-  <script src="menu.js?v=1797628191"></script>
+  <script src="auth.js?v=7"></script>
+  <script src="menu.js?v=2"></script>
   <script src="gate.js?v=1"></script>
   <script src="app.js"></script>
-  <script src="ui.js?v=1797629002"></script><script src="ride.js?v=1797629944"></script><script src="order.js?v=5"></script><script src="status.js?v=3"></script><script src="rate.js?v=1"></script>
-  <script src="nearby_cars.js?v=2"></script><script src="dest.js?v=1797628189"></script><script src="theme.js?v=1"></script>
+  <script src="ui.js?v=1797629004"></script><script src="ride.js?v=1797629945"></script><script src="order.js?v=6"></script><script src="status.js?v=4"></script><script src="rate.js?v=2"></script>
+  <script src="nearby_cars.js?v=3"></script><script src="dest.js?v=2"></script><script src="theme.js?v=1"></script>
 </body>
 </html>

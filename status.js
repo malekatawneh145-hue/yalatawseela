@@ -23,7 +23,7 @@
 
  var cancel=document.createElement('button');cancel.id='ylCancel';
  cancel.textContent='إلغاء الطلب';
- cancel.style.cssText='display:none;width:100%;height:46px;margin-top:8px;border:1px solid #BD5F5F;border-radius:16px;background:#fff;color:#BD5F5F;font:700 16px Cairo,sans-serif';
+ cancel.style.cssText='display:none;width:100%;height:46px;margin-top:8px;border:1px solid #A93F38;border-radius:16px;background:#fff;color:#A93F38;font:700 16px Cairo,sans-serif';
  var go=document.getElementById('go');
  go.parentNode.insertBefore(cancel,go.nextSibling);
  cancel.onclick=async function(){

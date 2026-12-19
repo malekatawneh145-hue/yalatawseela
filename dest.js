@@ -1,47 +1,58 @@
 (function(){
   var css=document.createElement('style');
-  css.textContent='#dest{display:none;position:fixed;inset:0;z-index:99999;background:#fff;direction:rtl;font-family:Cairo,sans-serif}'+
-    '#dest .h{display:flex;align-items:center;justify-content:space-between;padding:max(14px,env(safe-area-inset-top)) 14px 12px;font:700 18px Cairo;border-bottom:1px solid #eee}'+
-    '#dest .box{margin:12px;padding:12px 14px;border-radius:16px;background:#f5f5f7;box-shadow:0 2px 10px rgba(0,0,0,.08)}'+
-    '#dest .row{display:flex;align-items:center;gap:10px;padding:6px 0}'+
-    '#dest .row input{flex:1;border:0;background:transparent;outline:0;font:500 16px Cairo;color:#1d1d1f;min-width:0}'+
-    '#dest .clr{border:0;background:#fee2e2;color:#b91c1c;border-radius:8px;padding:4px 8px;font:700 12px Cairo;cursor:pointer}'+
-    '#dest .opt{display:flex;align-items:center;gap:10px;padding:14px 16px;font:600 15px Cairo;color:#1d1d1f;border-bottom:1px solid #f0f0f0;cursor:pointer}'+
-    '#dest .opt:active{background:#f7f7f7}'+
+  css.textContent='#dest{display:none;position:fixed;inset:0;z-index:99999;background:var(--ivory,#FFFBF6);direction:rtl;font-family:Cairo,sans-serif;overflow:auto}'+
+    '#dest .h{display:flex;align-items:center;gap:14px;padding:calc(14px + env(safe-area-inset-top)) 16px 6px;font:800 21px Cairo;color:var(--ink)}'+
+    '#dest .h #dback{font-size:24px;cursor:pointer}'+
+    '#dest .box{position:relative;margin:10px 14px 6px;padding:6px 14px;border-radius:18px;background:#fff;box-shadow:0 6px 22px rgba(60,30,20,.12)}'+
+    '#dest .row{display:flex;align-items:center;gap:12px;padding:8px 0}'+
+    '#dest .row input{flex:1;border:0;background:transparent;outline:0;font:700 17px Cairo;color:var(--ink);min-width:0;padding:6px 0}'+
+    '#dest .row input::placeholder{color:#A69C96;font-weight:600}'+
+    '#dest .dot{width:12px;height:12px;border-radius:50%;background:#1E8E5A;box-shadow:0 0 0 4px #E3F4EB;flex:none;margin:0 4px}'+
+    '#dest .sq{width:12px;height:12px;border-radius:3px;background:var(--brand);box-shadow:0 0 0 4px var(--brand-soft);flex:none;margin:0 4px}'+
+    '#dest .ln{position:absolute;right:23px;top:44px;bottom:44px;border-right:2px dotted #CFC5BF}'+
+    '#dest .sep{height:1px;background:var(--line,#eee);margin-right:32px}'+
+    '#dest .clr{border:0;background:#F3EEEA;color:#7A706A;width:28px;height:28px;border-radius:50%;font:700 14px Cairo;cursor:pointer;flex:none;display:none}'+
+    '#dest .row input:not(:placeholder-shown)+.clr{display:block}'+
+    '#dest .sec{margin:14px 14px 0;background:#fff;border-radius:18px;box-shadow:0 2px 12px rgba(60,30,20,.06);overflow:hidden}'+
+    '#dest .ttl{margin:18px 22px 6px;font:800 14px Cairo;color:var(--muted)}'+
+    '#dest .opt{display:flex;align-items:center;gap:14px;padding:13px 16px;cursor:pointer;border-bottom:1px solid var(--line,#eee)}'+
+    '#dest .opt:last-child{border-bottom:0}'+
+    '#dest .opt:active{background:var(--brand-soft)}'+
+    '#dest .opt .i{width:42px;height:42px;border-radius:12px;background:var(--brand-soft);display:grid;place-items:center;font-size:20px;flex:none}'+
+    '#dest .opt .t{flex:1;min-width:0}'+
+    '#dest .opt b{display:block;font:800 16px Cairo;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+    '#dest .opt small{display:block;font:600 13px Cairo;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+    '#dest #dresults{margin:10px 14px;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 2px 12px rgba(60,30,20,.06)}'+
+    '#dest #dresults:empty{display:none}'+
+    '#dest #dresults>div>div{padding:13px 16px!important;border-bottom:1px solid var(--line,#eee)!important;line-height:1.6}'+
+    '#dest.typing #dhome{display:none}'+
     '#mapPickerBar{display:none;position:fixed;left:12px;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:100000;background:#fff;padding:12px;border-radius:18px;box-shadow:0 4px 18px rgba(0,0,0,.22);direction:rtl;font-family:Cairo,sans-serif}'+
     '#mapPickerPin{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-100%);z-index:100000;pointer-events:none}'+
-    '#confirmMapPinBtn{width:100%;height:50px;border:0;border-radius:14px;background:#BD5F5F;color:#fff;font:700 17px Cairo;cursor:pointer}';
+    '#confirmMapPinBtn{width:100%;height:50px;border:0;border-radius:14px;background:#A93F38;color:#fff;font:700 17px Cairo;cursor:pointer}';
   document.head.appendChild(css);
 
+  function opt(id,icon,title,sub){return '<div class="opt" id="'+id+'"><span class="i">'+icon+'</span><span class="t"><b>'+title+'</b><small>'+sub+'</small></span></div>';}
   var o=document.createElement('div');
   o.id='dest';
   o.innerHTML=
-    '<div class="h">'+
-      '<span id="dback" style="font-size:24px;cursor:pointer">&#8594;</span>'+
-      '<span>إلى أين تريد الذهاب؟</span>'+
-      '<span style="width:24px"></span>'+
+    '<div class="h"><span id="dback">&#8594;</span><span>وين رايح؟</span></div>'+
+    '<div class="box"><span class="ln"></span>'+
+      '<div class="row"><span class="dot"></span><input id="dpick" placeholder="من وين؟"><button type="button" class="clr" id="clearPick" aria-label="مسح">✕</button></div>'+
+      '<div class="sep"></div>'+
+      '<div class="row"><span class="sq"></span><input id="dq" placeholder="لوين رايح؟"><button type="button" class="clr" id="clearDest" aria-label="مسح">✕</button></div>'+
     '</div>'+
-    '<div class="box">'+
-      '<div class="row">'+
-        '<span style="width:12px;height:12px;border-radius:50%;background:#BD5F5F;display:inline-block;flex:none"></span>'+
-        '<input id="dpick" placeholder="ادخل موقع بداية الرحلة">'+
-        '<button type="button" class="clr" id="clearPick">مسح</button>'+
-      '</div>'+
-      '<div style="height:1px;background:#e5e5e5;margin:4px 22px"></div>'+
-      '<div class="row">'+
-        '<span style="font-size:15px;flex:none">🚩</span>'+
-        '<input id="dq" placeholder="ادخل عنوان الوصول">'+
-        '<button type="button" class="clr" id="clearDest">مسح</button>'+
-      '</div>'+
-    '</div>'+
-    '<div id="dresults" style="max-height:28vh;overflow:auto"></div>'+
-    '<div class="opt" id="dmap"><span>📍</span><span>حدد موقعك على الخريطة</span></div>'+
-    '<div class="opt" id="dskip"><span>⏭️</span><span>لا أريد تحديد وجهتي</span></div>';
+    '<div id="dresults"></div>'+
+    '<div id="dhome">'+
+      '<div class="ttl">أماكني</div>'+
+      '<div class="sec">'+opt('dsHome','🏠','البيت','')+opt('dsWork','💼','الشغل','')+'</div>'+
+      '<div class="sec">'+opt('dmap','🗺️','اختار من الخريطة','حرّك الخريطة وحط الدبوس مكان ما بدك')+opt('dskip','🚕','بدون وجهة','قول للكابتن لوين واتفقوا على السعر')+'</div>'+
+      '<div id="drecentW" style="display:none"><div class="ttl">آخر الأماكن</div><div class="sec" id="drecent"></div></div>'+
+    '</div>';
   document.body.appendChild(o);
 
   var pinEl=document.createElement('div');
   pinEl.id='mapPickerPin';
-  pinEl.innerHTML='<svg width="34" height="44" viewBox="0 0 28 38" style="filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))"><path d="M14 1C7.4 1 2 6.4 2 13c0 9.2 12 24 12 24s12-14.8 12-24C26 6.4 20.6 1 14 1z" fill="#BD5F5F" stroke="#fff" stroke-width="2"/><circle cx="14" cy="13" r="4.5" fill="#fff"/></svg>';
+  pinEl.innerHTML='<svg width="34" height="44" viewBox="0 0 28 38" style="filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))"><path d="M14 1C7.4 1 2 6.4 2 13c0 9.2 12 24 12 24s12-14.8 12-24C26 6.4 20.6 1 14 1z" fill="#A93F38" stroke="#fff" stroke-width="2"/><circle cx="14" cy="13" r="4.5" fill="#fff"/></svg>';
   document.body.appendChild(pinEl);
 
   var barEl=document.createElement('div');
@@ -150,6 +161,12 @@
     dq.focus();
   };
 
+  var lastFocus=dq;
+  dpick.addEventListener('focus',function(){lastFocus=dpick;});
+  dq.addEventListener('focus',function(){lastFocus=dq;});
+  function typing(){o.classList.toggle('typing',!!(lastFocus.value||'').trim());}
+  dpick.addEventListener('input',typing);
+  dq.addEventListener('input',typing);
   dpick.addEventListener('input',function(){
     if(mainPick){mainPick.style.display='block';mainPick.value=dpick.value;}
     if(typeof window.runSearch==='function')window.runSearch(dpick);
@@ -162,7 +179,7 @@
   });
 
   document.getElementById('dmap').onclick=function(){
-    var target=document.activeElement===dpick?'pickup':'dest';
+    var target=lastFocus===dpick?'pickup':'dest';
     startMapPicker(target);
   };
 
@@ -174,71 +191,56 @@
     hideOverlay();
     if(document.getElementById('msg'))document.getElementById('msg').textContent='تم اختيار طلب بدون وجهة محددة ✅';
   };
-})();
 
-// === SAVED HOME/WORK ROW IN DEST PAGE ===
-(function(){
-  function addRow(){
-    var dmap = document.getElementById('dmap');
-    if (!dmap || document.getElementById('ylDestSaved')) return;
-    var row = document.createElement('div');
-    row.id = 'ylDestSaved';
-    row.style.cssText = 'display:flex;gap:10px;padding:12px 16px;border-bottom:1px solid #eee';
-    var btnCss = 'flex:1;padding:12px 10px;border-radius:12px;border:1px solid #e5e7eb;background:#fff;font:700 14px Cairo,sans-serif;cursor:pointer';
-    row.innerHTML =
-      '<button type="button" data-k="home" style="'+btnCss+'">🏠 البيت</button>'+
-      '<button type="button" data-k="work" style="'+btnCss+'">💼 الشغل</button>';
-    dmap.parentNode.insertBefore(row, dmap);
-    row.addEventListener('click', function(e){
-      var b = e.target.closest('button[data-k]');
-      if (!b) return;
-      var k = b.getAttribute('data-k');
-      var saved = {};
-      try { saved = JSON.parse(localStorage.getItem('yl_saved') || '{}'); } catch(err){}
-      if (saved[k]) {
-        if (window.map) window.map.setView(saved[k], 16);
-        if (typeof window.setDest === 'function') window.setDest(saved[k]);
-        var dq = document.getElementById('dq');
-        if (dq) dq.value = (k === 'home' ? 'البيت' : 'الشغل');
-        var ov = row.closest('div[style*="fixed"]') || row.parentNode;
-        while (ov && ov.parentNode !== document.body) ov = ov.parentNode;
-        if (ov) { ov.style.display = 'none'; window.Back&&Back.pop('dest'); }
-        if (typeof window.hideSuggestions === 'function') window.hideSuggestions();
-      } else {
-        alert((k === 'home' ? 'البيت' : 'الشغل') + ' غير محفوظ، حدده من الخريطة أولاً');
-      }
+  window.closeDest=function(){if(o.style.display==='block')hideOverlay();};
+
+  // أماكني: البيت والشغل
+  function readSaved(){try{return JSON.parse(localStorage.getItem('yl_saved')||'{}')}catch(e){return {}}}
+  function drawSaved(){
+    var sv=readSaved();
+    document.querySelector('#dsHome small').textContent=sv.home?'اضغط وروح عالبيت':'ما حفظته لسا، اضغط لتحدده';
+    document.querySelector('#dsWork small').textContent=sv.work?'اضغط وروح عالشغل':'ما حفظته لسا، اضغط لتحدده';
+  }
+  function useSaved(k){
+    var sv=readSaved(),name=k==='home'?'البيت':'الشغل';
+    hideOverlay();
+    if(sv[k]){
+      window.noDestination=false;
+      if(window.map)window.map.setView(sv[k],16);
+      if(typeof window.setDest==='function')window.setDest(sv[k]);
+      if(mainQ)mainQ.value=name;dq.value=name;
+    }else if(window.savePlaceOnMap)window.savePlaceOnMap(k);
+  }
+  document.getElementById('dsHome').onclick=function(){useSaved('home');};
+  document.getElementById('dsWork').onclick=function(){useSaved('work');};
+
+  // آخر الأماكن اللي رحتلها
+  function readRecent(){try{return JSON.parse(localStorage.getItem('yl_recent')||'[]')}catch(e){return []}}
+  window.addRecent=function(name,ll){
+    if(!name||!ll)return;
+    var r=readRecent().filter(function(x){return x.n!==name});
+    r.unshift({n:name,ll:[+ll[0],+ll[1]]});
+    try{localStorage.setItem('yl_recent',JSON.stringify(r.slice(0,5)))}catch(e){}
+  };
+  function drawRecent(){
+    var r=readRecent(),box=document.getElementById('drecent');
+    box.innerHTML='';
+    document.getElementById('drecentW').style.display=r.length?'block':'none';
+    r.forEach(function(x){
+      var d=document.createElement('div');d.className='opt';
+      var i=document.createElement('span');i.className='i';i.textContent='🕘';
+      var t=document.createElement('span');t.className='t';
+      var b=document.createElement('b');b.textContent=x.n;t.appendChild(b);
+      d.append(i,t);
+      d.onclick=function(){
+        hideOverlay();window.noDestination=false;
+        if(window.map)window.map.setView(x.ll,16);
+        if(typeof window.setDest==='function')window.setDest(x.ll);
+        if(mainQ)mainQ.value=x.n;dq.value=x.n;
+      };
+      box.appendChild(d);
     });
   }
-  setInterval(addRow, 400);
-})();
-
-// === BACK BUTTON CLOSES DEST PAGE ===
-(function(){
-  var ov = null, pushed = false;
-  function isOpen(){ return ov && ov.style.display === 'block'; }
-  function find(){
-    var b = document.getElementById('dback');
-    if (!b) return;
-    var n = b;
-    while (n && n.parentNode !== document.body) n = n.parentNode;
-    ov = n;
-    new MutationObserver(function(){
-      if (isOpen() && !pushed) {
-        history.pushState({dest:1}, '');
-        pushed = true;
-      } else if (!isOpen() && pushed) {
-        pushed = false;
-        if (history.state && history.state.dest) history.back();
-      }
-    }).observe(ov, {attributes:true, attributeFilter:['style']});
-  }
-  var t = setInterval(function(){
-    if (document.getElementById('dback')) { clearInterval(t); find(); }
-  }, 300);
-  window.addEventListener('popstate', function(){
-    if (isOpen()) {
-      pushed = false;
-      document.getElementById('dback').click();
-    }
-  });
+  var _show=showOverlay;
+  showOverlay=function(f){drawSaved();drawRecent();document.getElementById('dresults').style.display='none';_show(f);typing();};
 })();

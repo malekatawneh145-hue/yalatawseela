@@ -7,7 +7,7 @@
       className:'',
       iconSize:[28,38],
       iconAnchor:[14,38],
-      html:'<svg width="28" height="38" viewBox="0 0 28 38" style="filter:drop-shadow(0 2px 4px rgba(0,0,0,.3))"><path d="M14 1C7.4 1 2 6.4 2 13c0 9.2 12 24 12 24s12-14.8 12-24C26 6.4 20.6 1 14 1z" fill="#BD5F5F" stroke="#fff" stroke-width="2"/><circle cx="14" cy="13" r="4.5" fill="#fff"/></svg>'
+      html:'<svg width="28" height="38" viewBox="0 0 28 38" style="filter:drop-shadow(0 2px 4px rgba(0,0,0,.3))"><path d="M14 1C7.4 1 2 6.4 2 13c0 9.2 12 24 12 24s12-14.8 12-24C26 6.4 20.6 1 14 1z" fill="#A93F38" stroke="#fff" stroke-width="2"/><circle cx="14" cy="13" r="4.5" fill="#fff"/></svg>'
     });
   };
 
@@ -16,7 +16,7 @@
       className:'',
       iconSize:[28,38],
       iconAnchor:[14,38],
-      html:'<svg width="28" height="38" viewBox="0 0 28 38" style="filter:drop-shadow(0 2px 4px rgba(0,0,0,.3))"><path d="M14 1C7.4 1 2 6.4 2 13c0 9.2 12 24 12 24s12-14.8 12-24C26 6.4 20.6 1 14 1z" fill="#BD5F5F" stroke="#fff" stroke-width="2"/><path d="M11 8v11M11 8h7l-1.5 3L18 14h-7" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg>'
+      html:'<svg width="28" height="38" viewBox="0 0 28 38" style="filter:drop-shadow(0 2px 4px rgba(0,0,0,.3))"><path d="M14 1C7.4 1 2 6.4 2 13c0 9.2 12 24 12 24s12-14.8 12-24C26 6.4 20.6 1 14 1z" fill="#A93F38" stroke="#fff" stroke-width="2"/><path d="M11 8v11M11 8h7l-1.5 3L18 14h-7" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg>'
     });
   };
 
@@ -115,10 +115,10 @@
       window.selectedTier=t;
       if(bCar&&bEco){
         if(t==='standard'){
-          bCar.style.border='2px solid #BD5F5F';bCar.style.background='#fff5f5';bCar.style.color='#222';
+          bCar.style.border='2px solid #A93F38';bCar.style.background='#fff5f5';bCar.style.color='#222';
           bEco.style.border='1.5px solid #e5e7eb';bEco.style.background='#fff';bEco.style.color='#4b5563';
         }else{
-          bEco.style.border='2px solid #BD5F5F';bEco.style.background='#fff5f5';bEco.style.color='#222';
+          bEco.style.border='2px solid #A93F38';bEco.style.background='#fff5f5';bEco.style.color='#222';
           bCar.style.border='1.5px solid #e5e7eb';bCar.style.background='#fff';bCar.style.color='#4b5563';
         }
       }
@@ -129,6 +129,8 @@
   }
 
   window.triggerSavedPlace=triggerSavedPlace;
+  window.savePlaceOnMap=function(k){pending=k;if(window.toast)toast('اضغط على مكان '+(k==='home'?'البيت':'الشغل')+' بالخريطة لنحفظه 📍',4000);};
+  window.forgetPlace=function(k){delete saved[k];};
   function triggerSavedPlace(k){
     if(saved[k]){
       go(saved[k],true);
@@ -152,7 +154,7 @@
     +'<button type="button" id="ylSavedWork" style="flex:1;padding:8px 10px;border-radius:10px;border:1px solid #e5e7eb;background:#fff;font:700 13px Cairo,sans-serif;cursor:pointer">💼 الشغل</button>';
 
   var mapPickBtn=document.createElement('div');
-  mapPickBtn.style.cssText='padding:10px 14px;border-bottom:1px solid #eee;cursor:pointer;font:700 14px Cairo,sans-serif;color:#BD5F5F';
+  mapPickBtn.style.cssText='padding:10px 14px;border-bottom:1px solid #eee;cursor:pointer;font:700 14px Cairo,sans-serif;color:#A93F38';
   mapPickBtn.textContent='📍 حدد موقعك على الخريطة';
   mapPickBtn.onclick=function(){
     box.style.display='none';
@@ -206,7 +208,7 @@
       window.setPick(ll);
       var pickEl=$('pickupInput');
       if(pickEl&&!pickEl.value){
-        pickEl.value='موقعي الحالي (GPS)';
+        pickEl.value='موقعي الحالي';
       }
       if(window.map){
         if(me){me.setLatLng(ll);meAcc.setLatLng(ll).setRadius(p.coords.accuracy)}
@@ -227,12 +229,13 @@
   var activeInput=null;
   function openSearchMenu(list,targetInput){
     activeInput=targetInput||$('q');
+    var inDest=!!(activeInput.closest&&activeInput.closest('#dest'));
     resultsList.innerHTML='';
     if(list&&list.length){
       list.forEach(function(r){
         var d=document.createElement('div');
         d.style.cssText='padding:12px 14px;border-bottom:1px solid #eee;cursor:pointer';
-        var parts=r.display_name.split(',');
+        var parts=r.display_name.split(/[,،]/);
         var b=document.createElement('b');b.textContent=parts[0];
         var sub=document.createElement('span');sub.style.cssText='color:#6b6b70;font-size:13px';sub.textContent=parts.slice(1,3).join('،');
         d.append(b,document.createElement('br'),sub);
@@ -244,16 +247,29 @@
             window.setPick(ll);
             if(window._pickInput)window._pickInput.value=parts[0];
             if(window.map)window.map.setView(ll,16);
+            if(inDest&&$('dq'))$('dq').focus();
           }else{
+            window.noDestination=false;
             go(ll,true);
             if($('q'))$('q').value=parts[0];
+            if(window.addRecent)addRecent(parts[0],ll);
+            if(window.closeDest)closeDest();
           }
+          if(inDest){resultsList.innerHTML='';$('dresults').style.display='none';}
         };
         resultsList.appendChild(d);
       });
     }else if((activeInput.value||'').trim()){
       if($('msg'))$('msg').textContent='لا توجد نتائج مطابقة';
     }
+    if(inDest){
+      // صفحة "وين رايح؟" مفتوحة: النتائج بتنعرض جواها مش وراها
+      $('dresults').appendChild(resultsList);
+      $('dresults').style.display=resultsList.children.length?'block':'none';
+      box.style.display='none';
+      return;
+    }
+    if(resultsList.parentNode!==box)box.appendChild(resultsList);
     var card=activeInput.closest('.c')||$('top');
     var rect=card.getBoundingClientRect();
     box.style.top=(rect.bottom+6)+'px';
@@ -348,7 +364,7 @@ setTimeout(function(){
       wrap.style.cssText='width:100%;margin-bottom:10px;font-family:Cairo,sans-serif';
       wrap.innerHTML=''
         +'<div style=\"display:flex;gap:10px;margin-bottom:10px\">'
-        +'  <button type=\"button\" id=\"tierCar\" style=\"flex:1;padding:10px 8px;border-radius:12px;border:2px solid #BD5F5F;background:#fff5f5;color:#222;font:700 14px Cairo,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px\">'
+        +'  <button type=\"button\" id=\"tierCar\" style=\"flex:1;padding:10px 8px;border-radius:12px;border:2px solid #A93F38;background:#fff5f5;color:#222;font:700 14px Cairo,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px\">'
         +'    <span style=\"font-size:20px\">🚗</span><span>سيارة</span>'
         +'  </button>'
         +'  <button type=\"button\" id=\"tierEco\" style=\"flex:1;padding:10px 8px;border-radius:12px;border:1.5px solid #e5e7eb;background:#fff;color:#4b5563;font:700 14px Cairo,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px\">'
@@ -359,7 +375,7 @@ setTimeout(function(){
         +'  <div style=\"display:flex;align-items:center;gap:8px;font:700 14px Cairo,sans-serif;color:#111827\">'
         +'    <span style=\"font-size:18px\">💵</span><span>نقداً</span>'
         +'  </div>'
-        +'  <div style=\"display:flex;align-items:center;gap:6px;font:700 14px Cairo,sans-serif;color:#BD5F5F\">'
+        +'  <div style=\"display:flex;align-items:center;gap:6px;font:700 14px Cairo,sans-serif;color:#A93F38\">'
         +'    <span>💰</span><span id=\"ylFareVal\">'+(window.tripPrice?Math.round(Number(window.tripPrice)):'200')+' ل.س</span>'
         +'  </div>'
         +'</div>';
@@ -370,9 +386,9 @@ setTimeout(function(){
       function pickTier(t){
         window.selectedTier=t;
         if(bCar&&bEco){
-          bCar.style.border=t==='standard'?'2px solid #BD5F5F':'1.5px solid #e5e7eb';
+          bCar.style.border=t==='standard'?'2px solid #A93F38':'1.5px solid #e5e7eb';
           bCar.style.background=t==='standard'?'#fff5f5':'#fff';
-          bEco.style.border=t==='economy'?'2px solid #BD5F5F':'1.5px solid #e5e7eb';
+          bEco.style.border=t==='economy'?'2px solid #A93F38':'1.5px solid #e5e7eb';
           bEco.style.background=t==='economy'?'#fff5f5':'#fff';
         }
         var fv=document.getElementById('ylFareVal');
@@ -398,7 +414,7 @@ setTimeout(function(){
       wrap.style.cssText='width:100%;margin-bottom:10px;font-family:Cairo,sans-serif';
       wrap.innerHTML=''
         +'<div style="display:flex;gap:10px;margin-bottom:10px">'
-        +'  <button type="button" id="tierCar" style="flex:1;padding:10px 8px;border-radius:12px;border:2px solid #BD5F5F;background:#fff5f5;color:#222;font:700 14px Cairo,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px">'
+        +'  <button type="button" id="tierCar" style="flex:1;padding:10px 8px;border-radius:12px;border:2px solid #A93F38;background:#fff5f5;color:#222;font:700 14px Cairo,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px">'
         +'    <span style="font-size:20px">🚗</span><span>سيارة</span>'
         +'  </button>'
         +'  <button type="button" id="tierEco" style="flex:1;padding:10px 8px;border-radius:12px;border:1.5px solid #e5e7eb;background:#fff;color:#4b5563;font:700 14px Cairo,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px">'
@@ -409,7 +425,7 @@ setTimeout(function(){
         +'  <div style="display:flex;align-items:center;gap:8px;font:700 14px Cairo,sans-serif;color:#111827">'
         +'    <span style="font-size:18px">💵</span><span>نقداً</span>'
         +'  </div>'
-        +'  <div style="display:flex;align-items:center;gap:6px;font:700 14px Cairo,sans-serif;color:#BD5F5F">'
+        +'  <div style="display:flex;align-items:center;gap:6px;font:700 14px Cairo,sans-serif;color:#A93F38">'
         +'    <span>💰</span><span id="ylFareVal"></span>'
         +'  </div>'
         +'</div>';
@@ -420,12 +436,12 @@ setTimeout(function(){
       var bEco=document.getElementById('tierEco');
       if(bCar)bCar.onclick=function(){
         window.selectedTier='standard';
-        bCar.style.border='2px solid #BD5F5F';bCar.style.background='#fff5f5';bCar.style.color='#222';
+        bCar.style.border='2px solid #A93F38';bCar.style.background='#fff5f5';bCar.style.color='#222';
         if(bEco){bEco.style.border='1.5px solid #e5e7eb';bEco.style.background='#fff';bEco.style.color='#4b5563';}
       };
       if(bEco)bEco.onclick=function(){
         window.selectedTier='economy';
-        bEco.style.border='2px solid #BD5F5F';bEco.style.background='#fff5f5';bEco.style.color='#222';
+        bEco.style.border='2px solid #A93F38';bEco.style.background='#fff5f5';bEco.style.color='#222';
         if(bCar){bCar.style.border='1.5px solid #e5e7eb';bCar.style.background='#fff';bCar.style.color='#4b5563';}
       };
     }
@@ -481,9 +497,9 @@ function applyTierAndFare(tier){
   var bCar = document.getElementById('tierCar');
   var bEco = document.getElementById('tierEco');
   if (bCar && bEco) {
-    bCar.style.border = chosen === 'standard' ? '2px solid #BD5F5F' : '1.5px solid #e5e7eb';
+    bCar.style.border = chosen === 'standard' ? '2px solid #A93F38' : '1.5px solid #e5e7eb';
     bCar.style.background = chosen === 'standard' ? '#fff5f5' : '#fff';
-    bEco.style.border = chosen === 'economy' ? '2px solid #BD5F5F' : '1.5px solid #e5e7eb';
+    bEco.style.border = chosen === 'economy' ? '2px solid #A93F38' : '1.5px solid #e5e7eb';
     bEco.style.background = chosen === 'economy' ? '#fff5f5' : '#fff';
   }
 
