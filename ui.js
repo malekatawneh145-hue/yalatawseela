@@ -530,13 +530,13 @@ document.addEventListener('click', function(e){
   st.textContent = '#sheet{display:none !important}body.has-dest #sheet{display:block !important}';
   document.head.appendChild(st);
   setInterval(function(){
-    document.body.classList.toggle('has-dest', (!!window.destLatLng || window.noDestination === true));
+    document.body.classList.toggle('has-dest', (!!window.destLatLng || window.noDestination === true || window.activeRide === true));
   }, 300);
 })();
 
 // === SHOW SHEET ALSO WHEN NO DESTINATION ===
 setInterval(function(){
-  var on = window.noDestination === true || !!window.destLatLng;
+  var on = window.noDestination === true || !!window.destLatLng || window.activeRide === true;
   document.body.classList.toggle('has-dest', on);
 }, 250);
 

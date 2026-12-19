@@ -53,6 +53,6 @@
     price:nod?null:window.tripPrice});
    if(o.error)throw o.error;
    say('انبعت طلبك ✅ بانتظار كابتن');
-  }catch(e){btn.disabled=false;say('خطأ: '+e.message)}
+  }catch(e){btn.disabled=false;var em=e.message||'';say(em.indexOf('active_order')>-1?'عندك طلب شغّال، استنى لينتهي أو ألغيه':'خطأ: '+em)}
  };
 })();
