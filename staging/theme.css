@@ -75,3 +75,18 @@ body.ride-on #quick,body.ride-on #ylInfo,body.ride-on #go,body.ride-on #msg{disp
 #ylToast{position:fixed;z-index:100003;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 120px);transform:translate(-50%,-10px);opacity:0;transition:.25s;max-width:88%;padding:10px 18px;border-radius:14px;background:var(--ink);color:#fff;font:600 14px Cairo,sans-serif;text-align:center;pointer-events:none}
 #ylToast.on{opacity:1;transform:translate(-50%,0)}
 
+
+/* ===== وضع ليلي ===== */
+html.yl-dark{color-scheme:dark;--brand:#16A05A;--brand-dark:#0E7A43;--card:#1B201D;--ivory:#121614;--ink:#E9EEEA;--muted:#9AA49E;--line:#2C3530;--brand-soft:#1D3527;--red-soft:#3A1E22}
+html.yl-dark body{background:#121614;color:var(--ink)}
+html.yl-dark #sheet,html.yl-dark #top,html.yl-dark #mb,html.yl-dark .ylSh .c,html.yl-dark .yl-pg .bar,html.yl-dark .yl-cd,html.yl-dark #mp .s,html.yl-dark #ylCx .bx,html.yl-dark #ylArr .c,
+html.yl-dark #ylChips button,html.yl-dark .yl-more button,html.yl-dark #ylArr .acts>*,html.yl-dark .yl-trip,html.yl-dark #mp .lo,html.yl-dark #dest,html.yl-dark #destOverlay,
+html.yl-dark [style*="background:#fff"],html.yl-dark [style*="background: #fff"],html.yl-dark [style*="background:#fafafa"]{background:#1B201D!important;color:var(--ink)!important}
+html.yl-dark input,html.yl-dark textarea,html.yl-dark select{background:#222824!important;color:var(--ink)!important;border-color:var(--line)!important}
+html.yl-dark #q,html.yl-dark #q::placeholder{color:var(--ink)!important}
+html.yl-dark .yl-plate{background:#222824;color:var(--ink);border-color:var(--ink)}
+html.yl-dark #ylChat{--chat-bg:#1B201D;--chat-ink:#E9EEEA;--chat-line:#2C3530;--chat-soft:#222824}
+html.yl-dark .maplibregl-canvas,html.yl-dark .leaflet-tile{filter:invert(.92) hue-rotate(180deg) brightness(.9) contrast(.9)}
+html.yl-dark [style*="color:#1d1d1f"],html.yl-dark [style*="color:#222"],html.yl-dark [style*="color:#151816"]{color:var(--ink)!important}
+/* ===== خط أكبر ===== */
+html.yl-big #sheet,html.yl-big .ylSh .c,html.yl-big .yl-pg,html.yl-big #ylCx .bx,html.yl-big #ylArr .c,html.yl-big #mp .s,html.yl-big #top,html.yl-big #ylChips,html.yl-big #ylChat .w{zoom:1.15}

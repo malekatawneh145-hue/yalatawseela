@@ -15,8 +15,11 @@
   }
   function clear(){markers.forEach(function(m){try{map.removeLayer(m)}catch(e){}});markers=[];}
 
+  var tickN=0;
   setInterval(async function(){
-    if(!window.map||!window.sb||!getIcon())return;
+    if(!window.map||!window.sb||!getIcon()||document.hidden)return;
+    // توفير الإنترنت: منحدّث السيارات القريبة كل 10 ثواني بدل 2
+    if(window.ylSaveData&&(tickN++%5))return;
     if(window.activeRide){clear();return;}
     var c=window.pickupLatLng||map.getCenter();
     var lat=c.lat!==undefined?c.lat:c[0],lng=c.lng!==undefined?c.lng:c[1];

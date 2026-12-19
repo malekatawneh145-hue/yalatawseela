@@ -110,6 +110,7 @@
   }
   // حفظ البيت/الشغل: دبوس ثابت بالنص والزبون بيحرك الخريطة من تحته
   window.savePlaceOnMap=function(k){startMapPicker('save:'+k);};
+  window.pickPickupOnMap=function(){startMapPicker('pickup');};
 
   // اسم الشارع تحت الدبوس (بنستنى توقف الخريطة شوي قبل ما نسأل عن الاسم)
   var addrT=null;
