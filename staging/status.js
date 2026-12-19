@@ -229,9 +229,11 @@
  live.on('broadcast',{event:'ride'},function(){var n=Date.now();if(n-lastLive<800||!window.activeRide)return;lastLive=n;tick();}).subscribe();
  window.ylPing=function(ev){try{live.send({type:'broadcast',event:ev,payload:{}})}catch(e){}};
  // كل 4 ثواني وقت في طلب أو رحلة (حتى بالخلفية مشان الإشعارات)، وبدونها كل 12 ثانية، وبالخلفية بدون رحلة ما منسأل
- var lastTick=0,_t=tick;tick=function(){if(busy){setTimeout(tick,600);return}lastTick=Date.now();return _t()};window.ylTick=tick;
+ var lastTick=0,fastUntil=0,_t=tick;tick=function(){if(busy){setTimeout(tick,600);return}lastTick=Date.now();return _t()};
+ // بعد طلب جديد (أو تغيير): منسأل بسرعة دقيقة كاملة حتى لو السيرفر لسا ما بيّن الطلب
+ window.ylTick=function(){fastUntil=Date.now()+60000;return tick()};
  setInterval(function(){
-  if(window.activeRide===true){tick();return}
+  if(window.activeRide===true||Date.now()<fastUntil){tick();return}
   if(document.hidden)return;
   if(Date.now()-lastTick>=11500)tick();
  },4000);
