@@ -66,7 +66,8 @@
   }
 
   function updatePriceUI(){
-    var fare=calcFare();
+    var fare=window.routeFareNow?window.routeFareNow():null;
+    if(fare==null)fare=calcFare();
     window.tripPrice=fare;
     window.paymentMethod='cash';
     var el=document.getElementById('ylFareVal');
@@ -237,7 +238,9 @@
         var d=document.createElement('div');
         d.style.cssText='padding:12px 14px;border-bottom:1px solid #eee;cursor:pointer';
         var parts=r.display_name.split(',');
-        d.innerHTML='<b>'+parts[0]+'</b><br><span style="color:#6b6b70;font-size:13px">'+parts.slice(1,3).join('،')+'</span>';
+        var b=document.createElement('b');b.textContent=parts[0];
+        var sub=document.createElement('span');sub.style.cssText='color:#6b6b70;font-size:13px';sub.textContent=parts.slice(1,3).join('،');
+        d.append(b,document.createElement('br'),sub);
         d.onclick=function(){
           box.style.display='none';
           var ll=[+r.lat,+r.lon];
@@ -438,7 +441,16 @@ setTimeout(function(){
 // تفعيل الفئة الثانية (standard) وتحديث السعر تلقائياً
 window.tierMultiplier = window.tierMultiplier || 1.3; // عدّل النسبة حسب ما بدك (مثلاً 1.3 = زيادة 30%)
 
+// السعر حسب الطريق الفعلي (من ride.js) إذا كان محسوب لنفس النقطتين
+window.routeFareNow=function(){
+  var rf=window.routeFare;
+  if(!rf||!window.pickupLatLng||!window.destLatLng||window.noDestination===true)return null;
+  return rf.key===String(window.pickupLatLng)+'|'+String(window.destLatLng)?rf.price:null;
+};
+
 function getBaseSyrianFare(){
+  var rf=window.routeFareNow();
+  if(rf!=null)return rf;
   if (typeof calcFare === 'function') {
     return Number(calcFare()) || 200;
   }
