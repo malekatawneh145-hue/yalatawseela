@@ -19,14 +19,14 @@
   +'.yl-trip .r{display:flex;align-items:center;gap:10px;padding:4px 0;font:700 15px Cairo,sans-serif;color:var(--ink)}'
   +'.yl-trip .r span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
   +'.yl-trip .d{width:10px;height:10px;border-radius:50%;background:#1E8E5A;flex:none}'
-  +'.yl-trip .s{width:10px;height:10px;border-radius:3px;background:var(--brand);flex:none}'
+  +'.yl-trip .s{width:10px;height:10px;border-radius:3px;background:var(--red);flex:none}'
   +'.yl-trip .pr{font:800 16px Cairo,sans-serif;color:var(--brand)}'
   +'.yl-trip .pm{font:600 12px Cairo,sans-serif;color:var(--muted)}'
-  +'#ylCancel{display:none;width:100%;height:48px;margin-top:10px;border:0;border-radius:16px;background:#F3EEEA;color:var(--ink);font:800 16px Cairo,sans-serif;cursor:pointer}'
+  +'#ylCancel{display:none;width:100%;height:48px;margin-top:10px;border:0;border-radius:16px;background:#EEF2EF;color:var(--ink);font:800 16px Cairo,sans-serif;cursor:pointer}'
   +'#ylCx{position:fixed;inset:0;z-index:100002;background:rgba(31,26,23,.5);display:none;align-items:flex-end;direction:rtl;font-family:Cairo,sans-serif}'
   +'#ylCx .bx{width:100%;max-height:88vh;overflow:auto;background:#fff;border-radius:26px 26px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));animation:ylUp .22s ease-out}'
   +'@keyframes ylUp{from{transform:translateY(100%)}to{transform:none}}'
-  +'#ylCx .bx::before{content:"";display:block;width:44px;height:5px;border-radius:9px;background:#E3D8D2;margin:0 auto 12px}'
+  +'#ylCx .bx::before{content:"";display:block;width:44px;height:5px;border-radius:9px;background:#D5DDD8;margin:0 auto 12px}'
   +'#ylCx h3{margin:0;font:800 20px Cairo,sans-serif;color:var(--ink)}'
   +'#ylCx .sb{margin:2px 0 12px;font:600 14px Cairo,sans-serif;color:var(--muted)}'
   +'#ylCx label{display:flex;align-items:center;gap:12px;padding:13px 14px;margin-bottom:8px;border:1.5px solid var(--line);border-radius:14px;font:700 15px Cairo,sans-serif;color:var(--ink);cursor:pointer}'
@@ -68,7 +68,8 @@
  }
  function elapsed(x){
   var s=Math.max(0,Math.floor((Date.now()-new Date(x.created_at||Date.now()).getTime())/1000));
-  return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+  var p=function(n){return String(n).padStart(2,'0')};
+  return s>=3600?Math.floor(s/3600)+':'+p(Math.floor(s/60)%60)+':'+p(s%60):p(Math.floor(s/60))+':'+p(s%60);
  }
  function paintCard(x){
   card.innerHTML='';clearInterval(timerH);
@@ -95,6 +96,7 @@
     a.append(call,wa);card.appendChild(a);}
   }
   card.appendChild(tripBox(x));
+  if(window.ylRideExtras)try{ylRideExtras(card,x)}catch(e){}
  }
 
  // زر الإلغاء + نافذة اختيار السبب (بدل رسالة المتصفح)
@@ -150,13 +152,16 @@
  cancel.onclick=openCx;
 
  // رسالة واضحة بنص الشاشة (بدل رسائل المتصفح)
- function info(icon,title,text){
+ function info(icon,title,text,again){
   cx.innerHTML='';
   var bx=el('div','bx');bx.style.textAlign='center';
   var i=el('div',null,icon);i.style.fontSize='46px';
   var t=el('div','sb',text);t.style.whiteSpace='pre-line';t.style.fontSize='15px';
-  var ok=el('button','ok','تمام');ok.type='button';ok.onclick=closeCx;
-  bx.append(i,el('h3',null,title),t,ok);cx.appendChild(bx);
+  var ok=el('button','ok',again?'جرّب كمان مرة':'تمام');ok.type='button';
+  ok.onclick=again?function(){closeCx();setTimeout(function(){var g=document.getElementById('go');if(g&&!g.disabled)g.click()},300)}:closeCx;
+  bx.append(i,el('h3',null,title),t,ok);
+  if(again){var no=el('button','no','لا، خلص');no.type='button';no.onclick=closeCx;bx.appendChild(no)}
+  cx.appendChild(bx);
   if(cx.style.display!=='flex'){cx.style.display='flex';window.Back&&Back.push('cancel',function(){cx.style.display='none'});}
  }
 
@@ -165,9 +170,13 @@
  }
  function showCar(x){
   var on=x.drv_lat!=null&&x.drv_lng!=null&&window.map;
-  if(!on){if(carMark){map.removeLayer(carMark);carMark=null}return}
+  if(!on){if(carMark){cancelAnimationFrame(carMark._a);map.removeLayer(carMark);carMark=null}return}
   var ll=[+x.drv_lat,+x.drv_lng];
-  if(carMark)carMark.setLatLng(ll);
+  if(carMark){ // حركة ناعمة بين الموقعين بدل القفزة
+   var f=carMark.getLatLng(),t0=performance.now(),dur=1200;
+   if(Math.abs(f.lat-ll[0])+Math.abs(f.lng-ll[1])>0.02||document.hidden)carMark.setLatLng(ll);
+   else{var mk=carMark;cancelAnimationFrame(mk._a);(function step(now){if(carMark!==mk)return;var k=Math.min(1,(now-t0)/dur);mk.setLatLng([f.lat+(ll[0]-f.lat)*k,f.lng+(ll[1]-f.lng)*k]);if(k<1)mk._a=requestAnimationFrame(step)})(t0)}
+  }
   else{carMark=L.marker(ll,{icon:carIcon(),interactive:false}).addTo(map);
    var b=[ll];if(window.pickupLatLng)b.push(window.pickupLatLng);
    if(b.length>1)map.fitBounds(b,{padding:[80,80],maxZoom:16});}
@@ -178,6 +187,7 @@
   if(busy)return;busy=true;
   try{
    var r=await sb.rpc('my_ride');
+   if(window.ylNet)ylNet(!(r.error&&(!navigator.onLine||/fetch|network|load failed|timeout/i.test(r.error.message||''))));
    if(r.error||!r.data)return;
    var x=r.data,s=x.status,done=s==='finished'||s==='cancelled';
    var text=TEXT[s];
@@ -189,12 +199,17 @@
    go.disabled=!done;
    cancel.style.display=(s==='pending'||s==='coming'||s==='arrived')?'block':'none';
    showCar(done?{}:x);
+   // نت الكابتن ضعيف: آخر موقع منه أقدم من 75 ثانية، الرحلة مكمّلة عادي
+   var wk=document.getElementById('ylWeak');
+   var weak=!done&&(s==='coming'||s==='arrived'||s==='started')&&+x.drv_seen_s>75;
+   if(weak&&!wk){wk=document.createElement('div');wk.id='ylWeak';wk.setAttribute('role','status');wk.style.cssText='margin:6px auto 0;padding:6px 10px;border-radius:10px;background:#FFF4DB;color:#7a5200;font-size:13px;font-weight:600;text-align:center;max-width:340px';wk.textContent='📶 نت الكابتن ضعيف هلأ، الرحلة مكمّلة عادي';var m=document.getElementById('msg');m.parentNode.insertBefore(wk,m.nextSibling);}
+   if(wk)wk.style.display=weak?'block':'none';
    document.body.classList.toggle('ride-on',!done);
    if(done){clearInterval(timerH);if(selfCancel||s==='finished')closeCx();}
    else if(s!=='pending'||s!==lastStatus)paintCard(x); // البحث ما بنعيد رسمه كل مرة مشان ما يرجع العداد والحركة
    if(s==='cancelled'&&!selfCancel&&lastStatus&&lastStatus!=='cancelled'){
     var why=x.cancel_reason||'';
-    if(why.indexOf('انتهت المهلة')===0)info('😔','ما لقينا كابتن قريب','كل الكباتن مشغولين هلأ. جرّب تطلب كمان مرة بعد شوي.');
+    if(why.indexOf('انتهت المهلة')===0)info('😔','ما لقينا كابتن قريب','كل الكباتن مشغولين هلأ. جرّب تطلب كمان مرة.',true);
     else if(why.indexOf('الكابتن:')===0)info('❌','الكابتن لغى الرحلة','السبب: '+why.replace('الكابتن:','').trim()+'\nفيك تطلب سيارة ثانية هلأ.');
     else info('❌','انلغت الرحلة','فيك تطلب سيارة ثانية هلأ.');
     if(window.ylAlert)ylAlert({title:'انلغت الرحلة',tones:[660,440],tag:'ride'});
@@ -203,6 +218,7 @@
     if(s==='coming')ylAlert({title:'لقينالك كابتن 🚕',body:(x.name||'')+' جاي عليك',tag:'ride'});
     else if(s==='arrived')ylAlert({title:'الكابتن وصل 📍',body:'الكابتن ناطرك بمكانك',tag:'ride'});
    }
+   if(window.ylRideStep)try{ylRideStep(x,lastStatus)}catch(e){}
    if(done)selfCancel=false;
    lastStatus=s;
   }finally{busy=false}

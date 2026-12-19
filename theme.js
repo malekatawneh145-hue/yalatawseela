@@ -4,8 +4,9 @@
   window.toast=function(text,ms){t.textContent=text;t.classList.add('on');clearTimeout(h);h=setTimeout(function(){t.classList.remove('on')},ms||2500)};
 
   var c=document.createElement('div');c.id='ylChips';
-  c.innerHTML='<button type="button" data-k="home">🏠 البيت</button><button type="button" data-k="work">💼 الشغل</button><button type="button" data-k="map">📍 من الخريطة</button><button type="button" data-k="none">🚕 بدون وجهة</button>';
+  c.innerHTML='<button type="button" data-k="home">🏠 البيت</button><button type="button" data-k="work">💼 الشغل</button>';
   document.body.appendChild(c);
+  var fl=document.createElement('div');fl.id='ylFlag';fl.setAttribute('aria-hidden','true');document.body.appendChild(fl);
   c.onclick=function(e){
     var b=e.target.closest('button');if(!b)return;var k=b.getAttribute('data-k');
     if(k==='map'){window._mapSelectTarget='dest';toast('اضغط على وجهتك بالخريطة 📍',3500);return}
