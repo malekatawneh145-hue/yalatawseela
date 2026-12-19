@@ -45,7 +45,7 @@
     '<div id="dhome">'+
       '<div class="ttl">أماكني</div>'+
       '<div class="sec">'+opt('dsHome','🏠','البيت','')+opt('dsWork','💼','الشغل','')+'</div>'+
-      '<div class="sec">'+opt('dmap','🗺️','اختار من الخريطة','حرّك الخريطة وحط الدبوس مكان ما بدك')+opt('dskip','🚕','بدون وجهة','قول للكابتن لوين واتفقوا على السعر')+'</div>'+
+      '<div class="sec">'+opt('dmap','🗺️','اختار من الخريطة','حرّك الخريطة وحط الدبوس مكان ما بدك')+opt('dskip','🚕','بدون وجهة','قول للكابتن لوين، والأجرة حسب العداد')+'</div>'+
       '<div id="drecentW" style="display:none"><div class="ttl">آخر الأماكن</div><div class="sec" id="drecent"></div></div>'+
     '</div>';
   document.body.appendChild(o);
@@ -189,7 +189,9 @@
     if(mainQ)mainQ.value='بدون وجهة محددة';
     dq.value='';
     hideOverlay();
-    if(document.getElementById('msg'))document.getElementById('msg').textContent='تم اختيار طلب بدون وجهة محددة ✅';
+    var fv=document.getElementById('ylFareVal');if(fv)fv.textContent='حسب العداد';
+    var F=window.FARE||{opening_fee:140,per_km:140,free_km:2};
+    if(document.getElementById('msg'))document.getElementById('msg').textContent='بدون وجهة ✅ الأجرة حسب العداد: فتحة '+F.opening_fee+' ل.س + '+F.per_km+' ل.س لكل كم بعد أول '+(+F.free_km)+' كم';
   };
 
   window.closeDest=function(){if(o.style.display==='block')hideOverlay();};

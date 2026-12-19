@@ -36,7 +36,7 @@
 
   var bill=el('div','bill',null,c);
   el('div','tl','المبلغ المطلوب كاش للكابتن',bill);
-  el('div','tot',x.total==null?'حسب الاتفاق':money(x.total),bill);
+  el('div','tot',x.total==null?'حسب العداد':money(x.total),bill);
   if(x.total!=null){
    var wf=Number(x.wait_fee)||0;
    var l1=el('div','ln',null,bill);el('span',null,'أجرة المشوار',l1);el('span',null,money(Number(x.total)-wf),l1);
