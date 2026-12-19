@@ -7,7 +7,7 @@
  function askPhone(){return new Promise(function(ok){
   var w=document.createElement('div');
   w.style.cssText='position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;direction:rtl;font-family:Cairo,sans-serif';
-  w.innerHTML='<div style="background:#fff;border-radius:18px;padding:20px;width:88%;max-width:360px;text-align:center"><b style="font-size:17px">رقم موبايلك</b><p style="color:#666;font-size:14px;margin:8px 0 12px">الكابتن رح يحتاجه ليتواصل معك</p><input type="tel" placeholder="09XXXXXXXX" style="width:100%;box-sizing:border-box;padding:14px;border:1px solid #ccc;border-radius:12px;font-size:17px;text-align:center;direction:ltr"><div class="e" style="color:#c00;min-height:20px;font-size:14px;margin:6px 0"></div><button class="s" style="width:100%;padding:14px;border:0;border-radius:12px;background:#A93F38;color:#fff;font:700 16px Cairo,sans-serif">حفظ</button><button class="c" style="width:100%;padding:10px;border:0;background:none;color:#666;font:600 14px Cairo,sans-serif;margin-top:6px">إلغاء</button></div>';
+  w.innerHTML='<div style="background:#fff;border-radius:18px;padding:20px;width:88%;max-width:360px;text-align:center"><b style="font-size:17px">رقم موبايلك</b><p style="color:#666;font-size:14px;margin:8px 0 12px">الكابتن رح يحتاجه ليتواصل معك</p><input type="tel" placeholder="09XXXXXXXX" style="width:100%;box-sizing:border-box;padding:14px;border:1px solid #ccc;border-radius:12px;font-size:17px;text-align:center;direction:ltr"><div class="e" style="color:#c00;min-height:20px;font-size:14px;margin:6px 0"></div><button class="s" style="width:100%;padding:14px;border:0;border-radius:12px;background:#0B5D2E;color:#fff;font:700 16px Cairo,sans-serif">حفظ</button><button class="c" style="width:100%;padding:10px;border:0;background:none;color:#666;font:600 14px Cairo,sans-serif;margin-top:6px">إلغاء</button></div>';
   document.body.appendChild(w);
   var i=w.querySelector('input');setTimeout(function(){i.focus()},50);
   w.querySelector('.c').onclick=function(){w.remove();ok(null)};
@@ -20,6 +20,8 @@
   var a=window.pickupLatLng||await here();
   if(!a)return say('حدد موقعك أول');
   if(!nod&&!b)return say('حدد وجهتك أو اختار بدون وجهة');
+  var q0=document.getElementById('q'),p0=q0&&[].slice.call(q0.parentNode.querySelectorAll('input')).find(function(i){return i!==q0});
+  if(window.confirmPickup&&!(await confirmPickup((p0&&p0.value)||'موقعك الحالي')))return;
   btn.disabled=true;say('عم نبعت الطلب...');
   try{
    var u=(await sb.auth.getUser()).data.user;
@@ -51,9 +53,11 @@
    var o=await sb.from('orders').insert({customer_id:c.id,
     pickup_name:(p&&p.value)||'موقعي الحالي',pickup_lat:from.lat,pickup_lng:from.lng,
     dest_name:nod?'بدون وجهة':(q.value||'مكان ع الخريطة'),dest_lat:to.lat,dest_lng:to.lng,
-    price:nod?null:window.tripPrice,promo_code:window.promoCode||null});
+    price:nod?null:window.tripPrice,promo_code:window.promoCode||null,
+    passengers:(window.orderExtras||{}).passengers||1,bags:(window.orderExtras||{}).bags||0,
+    note:(window.orderExtras||{}).note||null,rider_name:(window.orderExtras||{}).rider_name||null,rider_phone:(window.orderExtras||{}).rider_phone||null});
    if(o.error)throw o.error;
-   say('');if(window.clearPromo)clearPromo();if(window.ylPing)ylPing('orders');if(window.ylTick)ylTick();
+   say('');if(window.clearPromo)clearPromo();if(window.resetOrderExtras)resetOrderExtras();if(window.ylPing)ylPing('orders');if(window.ylTick)ylTick();
   }catch(e){btn.disabled=false;var em=e.message||'';say((window.promoErr&&promoErr(em))||(em.indexOf('too_many_orders')>-1?'طلبت كتير بآخر ساعة، جرّب بعد شوي':em.indexOf('driver_on_trip')>-1?'إنت بنص رحلة ككابتن، خلّصها وبعدين اطلب':em.indexOf('active_order')>-1?'عندك طلب شغّال، استنى لينتهي أو ألغيه':em.indexOf('customer_blocked')>-1?'حسابك موقوف، تواصل مع خدمة العملاء':'خطأ: '+em))}
  };
 })();

@@ -4,10 +4,10 @@
  var css=document.createElement('style');
  css.textContent='#ylPromo{margin:0 0 10px;font-family:Cairo,sans-serif}'+
   'body.ride-on #ylPromo{display:none}'+
-  '#ylPromo .lnk{background:none;border:0;color:#A93F38;font:700 14px Cairo,sans-serif;cursor:pointer;padding:4px 0}'+
+  '#ylPromo .lnk{background:none;border:0;color:#0B5D2E;font:700 14px Cairo,sans-serif;cursor:pointer;padding:4px 0}'+
   '#ylPromo .row{display:flex;gap:8px}'+
-  '#ylPromo input{flex:1;min-width:0;height:44px;border:1.5px solid var(--line,#eadfd6);border-radius:12px;padding:0 12px;font:700 15px Cairo,sans-serif;text-transform:uppercase;direction:ltr;text-align:right}'+
-  '#ylPromo .ap{height:44px;border:0;border-radius:12px;background:#A93F38;color:#fff;font:700 14px Cairo,sans-serif;padding:0 16px;cursor:pointer}'+
+  '#ylPromo input{flex:1;min-width:0;height:44px;border:1.5px solid var(--line,#DCE4DF);border-radius:12px;padding:0 12px;font:700 15px Cairo,sans-serif;text-transform:uppercase;direction:ltr;text-align:right}'+
+  '#ylPromo .ap{height:44px;border:0;border-radius:12px;background:#0B5D2E;color:#fff;font:700 14px Cairo,sans-serif;padding:0 16px;cursor:pointer}'+
   '#ylPromo .ap:disabled{opacity:.6}'+
   '#ylPromo .err{color:#b42318;font-size:13px;margin-top:4px}'+
   '#ylPromo .chip{display:flex;align-items:center;gap:8px;background:#ecfdf3;border:1.5px solid #abefc6;color:#067647;border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px}'+

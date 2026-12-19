@@ -23,3 +23,38 @@
   window.addEventListener('online', function () { ylNet(true); });
   if (navigator.onLine === false) ylNet(false);
 })();
+// عرض الوقت: أكتر من 60 دقيقة بينكتب بالساعات ("3 ساعات و28 دقيقة"، والقصير "3:28 س")
+window.fmtMin = function (m, short) {
+  m = Math.max(0, Math.round(+m || 0));
+  function mins(n) { return n === 1 ? 'دقيقة' : n === 2 ? 'دقيقتين' : n <= 10 ? n + ' دقايق' : n + ' دقيقة'; }
+  if (m < 60) return short ? m + ' د' : mins(m);
+  var h = Math.floor(m / 60), r = m % 60;
+  if (short) return h + ':' + String(r).padStart(2, '0') + ' س';
+  var hs = h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : h <= 10 ? h + ' ساعات' : h + ' ساعة';
+  return r ? hs + ' و' + mins(r) : hs;
+};
+// "في تحديث جديد": كل 10 دقايق منشوف إذا الصفحة على السيرفر صار فيها ملفات أحدث، ومنعرض زر تحديث
+// (ما منعرضه وقت رحلة شغّالة)
+(function () {
+  function sig(t) { return (String(t).match(/[\w.-]+\.(?:js|css|webp|png)\?v=[\w]+/g) || []).sort().join('|'); }
+  var mine = null, shown = false;
+  function check() {
+    if (shown || document.hidden || !navigator.onLine) return;
+    if (mine == null) mine = sig(document.documentElement.outerHTML);
+    fetch(location.pathname + '?u=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      var s = sig(t);
+      if (!s || !mine || s === mine || window.activeRide || window.capOnTrip) return;
+      shown = true;
+      var b = document.createElement('button');
+      b.id = 'ylUpd'; b.type = 'button';
+      b.textContent = 'في تحديث جديد للتطبيق · اضغط لتحدّث';
+      b.style.cssText = 'position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2147483641;border:0;border-radius:999px;' +
+        'padding:10px 18px;background:#12A150;color:#fff;font:800 14px Cairo,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer;direction:rtl;white-space:nowrap';
+      b.onclick = function () { location.reload(); };
+      document.body.appendChild(b);
+    }).catch(function () {});
+  }
+  setTimeout(check, 60000);
+  setInterval(check, 600000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(check, 3000); });
+})();

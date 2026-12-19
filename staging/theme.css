@@ -1,9 +1,9 @@
 /* يلا توصيله: الهوية البصرية (أحمر شامي دافي + ذهبي + عاجي) */
-:root{
-  --brand:#A93F38;--brand-dark:#8C312B;--brand-soft:#FBEDEA;
-  --gold:#C9952B;--ink:#1F1A17;--muted:#6E6560;--line:#EEE6E1;
-  --ivory:#FFFBF6;--card:#fff;--ok:#1E8E5A;--wa:#1FA855;
-  --r:18px;--shadow:0 6px 24px rgba(60,30,20,.16);
+:root{--red:#CE1126;--red-soft:#FCE8EB;
+  --brand:#0B5D2E;--brand-dark:#084523;--brand-soft:#E5F0E9;
+  --gold:#CE1126;--ink:#151816;--muted:#5E6862;--line:#E3E9E5;
+  --ivory:#F6F8F7;--card:#fff;--ok:#1E8E5A;--wa:#1FA855;
+  --r:18px;--shadow:0 6px 24px rgba(10,40,20,.16);
 }
 body,button,input,textarea{font-family:Cairo,system-ui,Tahoma,sans-serif}
 
@@ -15,7 +15,7 @@ body,button,input,textarea{font-family:Cairo,system-ui,Tahoma,sans-serif}
 
 /* أزرار سريعة تحت البحث */
 #ylChips{position:fixed;z-index:1000;top:calc(max(12px,env(safe-area-inset-top)) + 66px);left:12px;right:12px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
-#ylChips button{flex:none;display:flex;align-items:center;gap:6px;padding:8px 14px;border:0;border-radius:999px;background:var(--card);box-shadow:0 2px 10px rgba(60,30,20,.14);font:700 14px Cairo,sans-serif;color:var(--ink)}
+#ylChips button{flex:none;display:flex;align-items:center;gap:6px;padding:8px 14px;border:0;border-radius:999px;background:var(--card);box-shadow:0 2px 10px rgba(10,40,20,.14);font:700 14px Cairo,sans-serif;color:var(--ink)}
 body.has-dest #ylChips{display:none}
 
 /* زر موقعي */
@@ -23,8 +23,8 @@ body.has-dest #ylChips{display:none}
 body.has-dest #fab{display:none!important}
 
 /* البطاقة السفلية */
-#sheet{border-radius:26px 26px 0 0!important;padding:10px 16px calc(16px + env(safe-area-inset-bottom))!important;box-shadow:0 -8px 30px rgba(60,30,20,.18)!important}
-#sheet::before{content:"";display:block;width:44px;height:5px;border-radius:9px;background:#E3D8D2;margin:0 auto 10px}
+#sheet{border-radius:26px 26px 0 0!important;padding:10px 16px calc(16px + env(safe-area-inset-bottom))!important;box-shadow:0 -8px 30px rgba(10,40,20,.18)!important}
+#sheet::before{content:"";display:block;width:44px;height:5px;border-radius:9px;background:#D5DDD8;margin:0 auto 10px}
 #msg{font:600 14px Cairo,sans-serif!important;color:var(--muted)!important;margin:0 0 6px!important}
 #ylInfo{text-align:center;font:700 15px Cairo,sans-serif;color:var(--ink);margin-bottom:10px}
 #ylInfo:empty{display:none}
