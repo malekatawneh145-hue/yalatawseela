@@ -315,14 +315,14 @@
   };
 
   var HOODS=[{n:'باب توما',c:'دمشق',lat:33.5165,lon:36.3145},{n:'المزة',c:'دمشق',lat:33.5015,lon:36.2465}];
-  fetch('hoods.json?v=2').then(function(r){return r.json()}).then(function(d){
+  fetch('hoods.json?v=3').then(function(r){return r.json()}).then(function(d){
     d.forEach(function(h){
       if(!HOODS.some(function(x){return x.n===h.n&&x.c===h.c}))HOODS.push(h);
     });
   }).catch(function(){});
 
   var nz=function(s){
-    return s.replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/(^|\s)ال/g,'$1').replace(/[^\u0621-\u064A0-9\s,]/g,'').trim();
+    return s.replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/^حي\s+/,'').replace(/(^|\s)ال/g,'$1').replace(/[^\u0621-\u064A0-9,]/g,'');
   };
 
   window.runSearch=function(inp){
