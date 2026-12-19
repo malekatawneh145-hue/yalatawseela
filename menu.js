@@ -182,6 +182,7 @@
   ab.body.innerHTML = '<div style="text-align:center;margin:10px 0 18px"><span class="yl-logo">🚕</span><b style="font-size:20px">يلا توصيله</b><div style="color:var(--muted)">مشوارك أسهل، بسعر واضح</div></div>'
     + '<div class="yl-cd"><b>كيف بينحسب السعر؟</b><br>بتشوف السعر قبل ما تطلب، وبينحسب حسب طول الطريق. الدفع كاش للكابتن مباشرة.</div>'
     + '<div class="yl-cd"><b>الأمان</b><br>بتشوف اسم الكابتن ونوع سيارته، وبتقدر تتصل فيه أو تحكيه واتساب من شاشة الرحلة.</div>'
+    + '<div style="text-align:center;color:var(--muted);font-size:12px;margin:0 0 10px">الخرائط وأسماء الأماكن: © مساهمو OpenStreetMap</div>'
     + '<a class="yl-bt g" href="terms.html" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box">شروط الاستخدام والخصوصية</a>';
   p.querySelector('#mAbout').onclick = ab.open;
 

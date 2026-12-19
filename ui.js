@@ -315,7 +315,7 @@
   };
 
   var HOODS=[{n:'باب توما',c:'دمشق',lat:33.5165,lon:36.3145},{n:'المزة',c:'دمشق',lat:33.5015,lon:36.2465}];
-  fetch('hoods.json').then(function(r){return r.json()}).then(function(d){
+  fetch('hoods.json?v=2').then(function(r){return r.json()}).then(function(d){
     d.forEach(function(h){
       if(!HOODS.some(function(x){return x.n===h.n&&x.c===h.c}))HOODS.push(h);
     });
@@ -329,8 +329,14 @@
     var val=(inp.value||'').trim();
     if(!val){openSearchMenu([],inp);return;}
     var k=nz(val);
-    var local=HOODS.filter(function(h){return nz(h.n).indexOf(k)>-1}).slice(0,8).map(function(h){
-      return {display_name:h.n+'، '+h.c,lat:h.lat,lon:h.lon};
+    // الأقرب للنص أول (اللي بيبلش بالكلمة)، والأحياء قبل الأماكن، وبعدها الأقرب لموقعك
+    var here=window.pickupLatLng||(window.map&&[window.map.getCenter().lat,window.map.getCenter().lng]);
+    var local=HOODS.map(function(h){
+      var t=nz(h.n),i=t.indexOf(k);if(i<0)return null;
+      var d=here?Math.hypot(h.lat-here[0],(h.lon-here[1])*Math.cos(here[0]*Math.PI/180)):0;
+      return {h:h,s:(i===0?0:2)+(h.p?1:0)+(d>0.3?4:0),d:d};
+    }).filter(Boolean).sort(function(a,b){return a.s-b.s||a.d-b.d}).slice(0,8).map(function(x){
+      return {display_name:x.h.n+'، '+x.h.c,lat:x.h.lat,lon:x.h.lon};
     });
     if(local.length){window.showSuggestions(local,inp);return;}
     if($('msg'))$('msg').textContent='جاري البحث...';
