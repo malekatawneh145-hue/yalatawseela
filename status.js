@@ -48,12 +48,17 @@
   var r1=el('div','r');r1.append(el('i','d'),el('span',null,x.pickup_name||'موقعي الحالي'));
   var r2=el('div','r');r2.append(el('i','s'),el('span',null,x.dest_name||'بدون وجهة'));
   var pr=el('div');pr.style.cssText='text-align:left;flex:none';
-  var meter=x.price==null&&x.meter_fare!=null;
-  pr.append(el('div','pr',x.price!=null?Math.round(Number(x.price))+' ل.س':meter?Math.round(Number(x.meter_fare))+' ل.س':'حسب العداد'),el('div','pm',x.price==null?'🚕 عداد · كاش':'💵 كاش · تقريبي'));
+  var meter=x.price==null&&x.meter_fare!=null,disc=Number(x.discount)||0;
+  pr.append(el('div','pr',x.price!=null?Math.round(Number(x.price)-disc)+' ل.س':meter?Math.round(Number(x.meter_fare)-disc)+' ل.س':'حسب العداد'),el('div','pm',x.price==null?'🚕 عداد · كاش':'💵 كاش · تقريبي'));
   var w=el('div');w.style.cssText='display:flex;align-items:center;gap:10px';
   var l=el('div');l.style.cssText='flex:1;min-width:0';l.append(r1,r2);
   w.append(l,pr);b.appendChild(w);
   // العداد لطلبات بدون وجهة (كيلومترات بس)
+  if(x.promo_code){
+   var pc=el('div','pm','🎟️ كود '+x.promo_code+(disc?' · وفّرت '+Math.round(disc)+' ل.س':' · الخصم بينحسب آخر الرحلة'));
+   pc.style.cssText='margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:13px;color:#067647';
+   b.appendChild(pc);
+  }
   if(meter){
    var mt=el('div','pm','🚕 العداد: '+Number(x.meter_km||0).toFixed(1)+' كم');
    mt.id='ylMeter';mt.style.cssText='margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:13px';

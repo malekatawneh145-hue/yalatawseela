@@ -36,7 +36,12 @@
 
   var bill=el('div','bill',null,c);
   el('div','tl','المبلغ المطلوب كاش للكابتن',bill);
-  el('div','tot',x.total==null?'حسب العداد':money(x.total),bill);
+  var disc=Number(x.discount)||0;
+  el('div','tot',x.total==null?'حسب العداد':money(Number(x.total)-disc),bill);
+  if(x.total!=null&&disc){
+   var l1=el('div','ln',null,bill);el('span',null,'سعر الرحلة',l1);el('span',null,money(x.total),l1);
+   var l2=el('div','ln',null,bill);el('span',null,'خصم الكود '+(x.promo_code||''),l2);el('span',null,'- '+money(disc),l2);
+  }
 
   el('div','tl','كيف كان الكابتن '+(x.name||'')+'؟',c).style.marginTop='18px';
   if(x.car)el('div','sub',x.car,c);
