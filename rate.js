@@ -78,10 +78,20 @@
   document.body.appendChild(w);
  }
 
- setInterval(async function(){
-  if(open)return;
-  var x=(await sb.rpc('pending_rating')).data;
-  if(!x||open||localStorage.getItem('skip_'+x.trip))return;
-  show(x);
+ // منسأل كل 5 ثواني بس قريب من رحلة (أو بعدها بدقيقتين)، وغير هيك كل 30 ثانية، وأبداً والتطبيق بالخلفية
+ var lastRide=0,lastAsk=0,asking=false;
+ async function ask(){
+  if(open||asking||document.hidden||!window.sb)return;
+  asking=true;lastAsk=Date.now();
+  try{
+   var x=(await sb.rpc('pending_rating')).data;
+   if(!x||open||localStorage.getItem('skip_'+x.trip))return;
+   show(x);
+  }finally{asking=false}
+ }
+ setInterval(function(){
+  var n=Date.now();if(window.activeRide)lastRide=n;
+  if(n-lastAsk>=(n-lastRide<120000?5000:30000))ask();
  },5000);
+ document.addEventListener('visibilitychange',function(){if(!document.hidden)ask()});
 })();
