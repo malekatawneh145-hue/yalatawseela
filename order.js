@@ -52,7 +52,7 @@
     dest_name:nod?'بدون وجهة':(q.value||'مكان ع الخريطة'),dest_lat:to.lat,dest_lng:to.lng,
     price:nod?null:window.tripPrice});
    if(o.error)throw o.error;
-   say('انبعت طلبك ✅ بانتظار كابتن');
+   say('');if(window.ylTick)ylTick();
   }catch(e){btn.disabled=false;var em=e.message||'';say(em.indexOf('active_order')>-1?'عندك طلب شغّال، استنى لينتهي أو ألغيه':'خطأ: '+em)}
  };
 })();
