@@ -173,13 +173,16 @@
   };
 
   // خدمة العملاء
-  p.querySelector('#mHelp').onclick = function () { closeMenu(); window.open('https://wa.me/962781972621', '_blank'); };
+  var SUPPORT = '962781972621';
+  sb.from('app_config').select('value').eq('key', 'support_phone').maybeSingle().then(function (r) { if (r.data && r.data.value) SUPPORT = r.data.value.replace(/\D/g, '').replace(/^00/, '').replace(/^0/, '963'); });
+  p.querySelector('#mHelp').onclick = function () { closeMenu(); window.open('https://wa.me/' + SUPPORT, '_blank'); };
 
   // عن التطبيق
   var ab = page('about', 'عن يلا توصيله');
   ab.body.innerHTML = '<div style="text-align:center;margin:10px 0 18px"><span class="yl-logo">🚕</span><b style="font-size:20px">يلا توصيله</b><div style="color:var(--muted)">مشوارك أسهل، بسعر واضح</div></div>'
     + '<div class="yl-cd"><b>كيف بينحسب السعر؟</b><br>بتشوف السعر قبل ما تطلب، وبينحسب حسب طول الطريق. الدفع كاش للكابتن مباشرة.</div>'
-    + '<div class="yl-cd"><b>الأمان</b><br>بتشوف اسم الكابتن ونوع سيارته، وبتقدر تتصل فيه أو تحكيه واتساب من شاشة الرحلة.</div>';
+    + '<div class="yl-cd"><b>الأمان</b><br>بتشوف اسم الكابتن ونوع سيارته، وبتقدر تتصل فيه أو تحكيه واتساب من شاشة الرحلة.</div>'
+    + '<a class="yl-bt g" href="terms.html" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box">شروط الاستخدام والخصوصية</a>';
   p.querySelector('#mAbout').onclick = ab.open;
 
   p.querySelector('#lo').onclick = async function () {

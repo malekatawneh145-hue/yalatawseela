@@ -46,7 +46,8 @@ window.normSyPhone = function (v) {
     view('إنشاء حساب',
       inp('fn', 'الاسم الأول') + inp('ln', 'الاسم الثاني') + inp('ph', 'رقم الموبايل (09XXXXXXXX)', 'tel') + inp('e', 'الإيميل', 'email')
       + inp('p1', 'كلمة السر (6 أحرف على الأقل)', 'password') + inp('p2', 'تأكيد كلمة السر', 'password')
-      + '<button class="p" id="go">إنشاء الحساب</button><button id="back">رجوع</button>');
+      + '<button class="p" id="go">إنشاء الحساب</button><button id="back">رجوع</button>'
+      + '<div style="text-align:center;font-size:13px;color:#6E6560;margin-top:8px">بإنشاء الحساب إنت موافق على <a href="terms.html" style="color:#A93F38">شروط الاستخدام والخصوصية</a></div>');
     $('back').onclick = login;
     $('go').onclick = async function () {
       var fn = $('fn').value.trim(), ln = $('ln').value.trim(), em = $('e').value.trim();

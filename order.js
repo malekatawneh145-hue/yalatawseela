@@ -15,6 +15,7 @@
  })}
  function here(){return new Promise(function(ok){navigator.geolocation.getCurrentPosition(function(p){ok([p.coords.latitude,p.coords.longitude])},function(){ok(null)},{enableHighAccuracy:true,timeout:8000})})}
  btn.onclick=async function(){
+  if(window.ylAskNotify)ylAskNotify();
   var nod=window.noDestination===true,b=window.destLatLng;
   var a=window.pickupLatLng||await here();
   if(!a)return say('حدد موقعك أول');
@@ -53,6 +54,6 @@
     price:nod?null:window.tripPrice});
    if(o.error)throw o.error;
    say('');if(window.ylTick)ylTick();
-  }catch(e){btn.disabled=false;var em=e.message||'';say(em.indexOf('active_order')>-1?'عندك طلب شغّال، استنى لينتهي أو ألغيه':'خطأ: '+em)}
+  }catch(e){btn.disabled=false;var em=e.message||'';say(em.indexOf('active_order')>-1?'عندك طلب شغّال، استنى لينتهي أو ألغيه':em.indexOf('customer_blocked')>-1?'حسابك موقوف، تواصل مع خدمة العملاء':'خطأ: '+em)}
  };
 })();

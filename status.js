@@ -71,7 +71,9 @@
   var st=el('div','yl-st');st.append(el('i'),el('span',null,TEXT[x.status]));card.appendChild(st);
   if(x.name){
    var dc=el('div','yl-dc'),n=el('div','n');
-   n.append(el('b',null,x.name),el('span',null,(x.car||'').trim()||'-'),el('span',null,SUB[x.status]||''));
+   var nm=el('b',null,x.name);
+   if(x.rating!=null){var rt=el('small',null,' ⭐ '+x.rating);rt.style.cssText='color:var(--gold);font-weight:800';nm.appendChild(rt);}
+   n.append(nm,el('span',null,(x.car||'').trim()||'-'),el('span',null,SUB[x.status]||''));
    dc.append(el('div','yl-av','👤'),n);card.appendChild(dc);
    var ph=String(x.phone||'').replace(/\D/g,'');
    if(ph){var a=el('div','yl-acts');
@@ -133,6 +135,17 @@
  }
  cancel.onclick=openCx;
 
+ // رسالة واضحة بنص الشاشة (بدل رسائل المتصفح)
+ function info(icon,title,text){
+  cx.innerHTML='';
+  var bx=el('div','bx');bx.style.textAlign='center';
+  var i=el('div',null,icon);i.style.fontSize='46px';
+  var t=el('div','sb',text);t.style.whiteSpace='pre-line';t.style.fontSize='15px';
+  var ok=el('button','ok','تمام');ok.type='button';ok.onclick=closeCx;
+  bx.append(i,el('h3',null,title),t,ok);cx.appendChild(bx);
+  if(cx.style.display!=='flex'){cx.style.display='flex';window.Back&&Back.push('cancel',function(){cx.style.display='none'});}
+ }
+
  function carIcon(){
   return L.divIcon({className:'',iconSize:[36,36],iconAnchor:[18,18],html:'<div style="font-size:30px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))">🚕</div>'});
  }
@@ -163,9 +176,19 @@
    cancel.style.display=(s==='pending'||s==='coming'||s==='arrived')?'block':'none';
    showCar(done?{}:x);
    document.body.classList.toggle('ride-on',!done);
-   if(done){clearInterval(timerH);closeCx();}
+   if(done){clearInterval(timerH);if(selfCancel||s==='finished')closeCx();}
    else if(s!=='pending'||s!==lastStatus)paintCard(x); // البحث ما بنعيد رسمه كل مرة مشان ما يرجع العداد والحركة
-   if(s==='cancelled'&&!selfCancel&&lastStatus&&lastStatus!=='cancelled'&&window.toast)toast('انلغت الرحلة ❌',5000);
+   if(s==='cancelled'&&!selfCancel&&lastStatus&&lastStatus!=='cancelled'){
+    var why=x.cancel_reason||'';
+    if(why.indexOf('انتهت المهلة')===0)info('😔','ما لقينا كابتن قريب','كل الكباتن مشغولين هلأ. جرّب تطلب كمان مرة بعد شوي.');
+    else if(why.indexOf('الكابتن:')===0)info('❌','الكابتن لغى الرحلة','السبب: '+why.replace('الكابتن:','').trim()+'\nفيك تطلب سيارة ثانية هلأ.');
+    else info('❌','انلغت الرحلة','فيك تطلب سيارة ثانية هلأ.');
+    if(window.ylAlert)ylAlert({title:'انلغت الرحلة',tones:[660,440],tag:'ride'});
+   }
+   if(!done&&lastStatus&&s!==lastStatus&&window.ylAlert){
+    if(s==='coming')ylAlert({title:'لقينالك كابتن 🚕',body:(x.name||'')+' جاي عليك',tag:'ride'});
+    else if(s==='arrived')ylAlert({title:'الكابتن وصل 📍',body:'الكابتن ناطرك بمكانك',tag:'ride'});
+   }
    if(done)selfCancel=false;
    lastStatus=s;
   }finally{busy=false}
