@@ -314,17 +314,25 @@
   };
 
   var HOODS=[{n:'باب توما',c:'دمشق',lat:33.5165,lon:36.3145},{n:'المزة',c:'دمشق',lat:33.5015,lon:36.2465}];
-  fetch('hoods.json?v=3').then(function(r){return r.json()}).then(function(d){
-    d.forEach(function(h){
-      if(!HOODS.some(function(x){return x.n===h.n&&x.c===h.c}))HOODS.push(h);
-    });
-  }).catch(function(){});
+  // قائمة الأحياء كبيرة (370KB): منجيبها بس لما الزبون يبلش يبحث، أو بعد ما يفتح التطبيق بـ 5 ثواني
+  var hoodsP=null;
+  window.loadHoods=function(){
+    if(!hoodsP)hoodsP=fetch('hoods.json?v=3').then(function(r){return r.json()}).then(function(d){
+      d.forEach(function(h){
+        if(!HOODS.some(function(x){return x.n===h.n&&x.c===h.c}))HOODS.push(h);
+      });
+    }).catch(function(){hoodsP=null;});
+    return hoodsP;
+  };
+  setTimeout(window.loadHoods,5000);
+  document.addEventListener('focusin',function(e){if(e.target&&e.target.tagName==='INPUT')window.loadHoods();});
 
   var nz=function(s){
     return s.replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/^حي\s+/,'').replace(/(^|\s)ال/g,'$1').replace(/[^\u0621-\u064A0-9,]/g,'');
   };
 
   window.runSearch=function(inp){
+    if(!hoodsP||!hoodsP.done){var lp=window.loadHoods();if(lp&&!lp.hooked){lp.hooked=1;lp.then(function(){lp.done=1;if(document.activeElement===inp&&inp.value.trim())window.runSearch(inp);});}}
     var val=(inp.value||'').trim();
     if(!val){openSearchMenu([],inp);return;}
     var k=nz(val);
@@ -545,16 +553,12 @@ document.addEventListener('click', function(e){
   var st = document.createElement('style');
   st.textContent = '#sheet{display:none !important}body.has-dest #sheet{display:block !important}';
   document.head.appendChild(st);
+  // (الحالتين: في وجهة أو بدون وجهة) — فحص واحد بدل اتنين، وبيوقف لما التطبيق بالخلفية
   setInterval(function(){
+    if(document.hidden)return;
     document.body.classList.toggle('has-dest', (!!window.destLatLng || window.noDestination === true || window.activeRide === true));
   }, 300);
 })();
-
-// === SHOW SHEET ALSO WHEN NO DESTINATION ===
-setInterval(function(){
-  var on = window.noDestination === true || !!window.destLatLng || window.activeRide === true;
-  document.body.classList.toggle('has-dest', on);
-}, 250);
 
 // === no price when no destination ===
 (function(){var c=document.createElement('style');c.textContent='#ylFareVal.approx::after{content:" تقريباً";font-size:.72em;font-weight:600;opacity:.75}';document.head.appendChild(c);})();

@@ -3,18 +3,26 @@
 var C='yl-v3';
 self.addEventListener('install',function(){self.skipWaiting()});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x!==C&&x.indexOf(C.replace(/\d+$/,''))===0}).map(function(x){return caches.delete(x)}))}).then(function(){return self.clients.claim()}))});
+// الملفات اللي إلها رقم نسخة (?v=) والمكتبات ما بتتغير: منفتحها من الموبايل فوراً.
+// الصفحة نفسها والباقي: من النت، وإذا النت بطيء (أكتر من 3.5 ثانية) أو مقطوع منفتح آخر نسخة محفوظة.
+function save(r,res){if(res&&res.ok){var cp=res.clone();caches.open(C).then(function(c){c.put(r,cp)})}return res}
+function cacheFirst(r){return caches.match(r).then(function(hit){return hit||fetch(r).then(function(res){return save(r,res)})})}
+function netFirst(r){
+  return new Promise(function(done){
+    var fin=false;function give(x){if(!fin&&x){fin=true;done(x)}}
+    fetch(r).then(function(res){give(save(r,res))}).catch(function(){
+      caches.match(r,{ignoreSearch:true}).then(function(h){if(h)give(h);else if(!fin){fin=true;done(Response.error())}});
+    });
+    setTimeout(function(){caches.match(r,{ignoreSearch:true}).then(give)},3500);
+  });
+}
 self.addEventListener('fetch',function(e){
   var r=e.request;
-  if(r.method!=='GET'||new URL(r.url).origin!==location.origin){return}
-  // المكتبات والخطوط ما بتتغير: منجيبها من الموبايل مباشرة (أسرع على النت الضعيف)
-  if(r.url.indexOf('/vendor/')>-1){
-    e.respondWith(caches.match(r).then(function(hit){return hit||fetch(r).then(function(res){if(res.ok){var cp=res.clone();caches.open(C).then(function(c){c.put(r,cp)})}return res})}));
-    return;
-  }
-  e.respondWith(fetch(r).then(function(res){
-    if(res.ok){var cp=res.clone();caches.open(C).then(function(c){c.put(r,cp)})}
-    return res;
-  }).catch(function(){return caches.match(r,{ignoreSearch:true})}));
+  if(r.method!=='GET')return;
+  var u=new URL(r.url);
+  if(u.origin!==location.origin)return;
+  if(u.pathname.indexOf('/vendor/')>-1||/[?&]v=/.test(u.search)){e.respondWith(cacheFirst(r));return}
+  e.respondWith(netFirst(r));
 });
 // الضغط على الإشعار بيفتح التطبيق
 self.addEventListener('notificationclick',function(e){

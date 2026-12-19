@@ -22,7 +22,17 @@ window.normSyPhone = function (v) {
 
   function inp(id, ph, type) { return '<input id="' + id + '" placeholder="' + ph + '" type="' + (type || 'text') + '">'; }
   function $(id) { return box.querySelector('#' + id); }
-  function msg(t, ok) { var m = $('m'); m.textContent = t; m.style.color = ok ? '#080' : '#d00'; }
+  // رسائل Supabase بالإنجليزي -> عربي
+  var AR = [[/already registered|already been registered|already exists/i, 'هالإيميل مسجّل قبل، جرّب تسجّل دخول أو "نسيت كلمة السر"'],
+    [/password should be at least|weak_password|password is too weak|weak password/i, 'كلمة السر ضعيفة، لازم 8 أحرف على الأقل'],
+    [/same password|different from the old/i, 'كلمة السر الجديدة لازم تكون غير القديمة'],
+    [/invalid.*email|email.*invalid|unable to validate email/i, 'الإيميل مش مكتوب صح'],
+    [/rate limit|too many|security purposes|seconds/i, 'محاولات كتير، استنى دقيقة وجرّب'],
+    [/expired|invalid.*(otp|token)|token.*(expired|invalid)/i, 'الرمز غلط أو انتهت مدته'],
+    [/network|fetch|failed to fetch|timeout/i, 'النت ضعيف أو مقطوع، جرّب كمان مرة'],
+    [/signups not allowed|signup.*disabled/i, 'التسجيل موقّف هلأ، جرّب بعدين']];
+  function ar(t) { t = String(t || ''); if (/[\u0600-\u06FF]/.test(t)) return t; for (var i = 0; i < AR.length; i++) if (AR[i][0].test(t)) return AR[i][1]; return t ? 'صار خطأ، جرّب كمان مرة' : t; }
+  function msg(t, ok) { var m = $('m'); m.textContent = ok ? t : ar(t); m.style.color = ok ? '#080' : '#d00'; }
   function view(title, html) {
     box.innerHTML = '<div class="w"><h2>' + title + '</h2>' + html + '<div class="m" id="m"></div></div>';
   }
@@ -45,7 +55,7 @@ window.normSyPhone = function (v) {
   function signup() {
     view('إنشاء حساب',
       inp('fn', 'الاسم الأول') + inp('ln', 'الاسم الثاني') + inp('ph', 'رقم الموبايل (09XXXXXXXX)', 'tel') + inp('e', 'الإيميل', 'email')
-      + inp('p1', 'كلمة السر (6 أحرف على الأقل)', 'password') + inp('p2', 'تأكيد كلمة السر', 'password')
+      + inp('p1', 'كلمة السر (8 أحرف على الأقل)', 'password') + inp('p2', 'تأكيد كلمة السر', 'password')
       + '<button class="p" id="go">إنشاء الحساب</button><button id="back">رجوع</button>'
       + '<div style="text-align:center;font-size:13px;color:#6E6560;margin-top:8px">بإنشاء الحساب إنت موافق على <a href="terms.html" style="color:#A93F38">شروط الاستخدام والخصوصية</a></div>');
     $('back').onclick = login;
@@ -54,7 +64,7 @@ window.normSyPhone = function (v) {
       var a = $('p1').value, b = $('p2').value, ph = normSyPhone($('ph').value);
       if (!fn || !ln || !em) return msg('عبّي كل الحقول');
       if (!ph) return msg('رقم الموبايل لازم يكون سوري مثل 0944123456');
-      if (a.length < 6) return msg('كلمة السر لازم 6 أحرف على الأقل');
+      if (a.length < 8) return msg('كلمة السر لازم 8 أحرف على الأقل');
       if (a !== b) return msg('كلمتا السر غير متطابقتين');
       msg('جاري الإنشاء...', true);
       var r = await sb.auth.signUp({
@@ -121,11 +131,11 @@ window.normSyPhone = function (v) {
   function newpass() {
     box.style.display = 'flex';
     view('كلمة السر الجديدة',
-      inp('p1', 'كلمة السر الجديدة (6 أحرف على الأقل)', 'password') + inp('p2', 'تأكيد كلمة السر', 'password')
+      inp('p1', 'كلمة السر الجديدة (8 أحرف على الأقل)', 'password') + inp('p2', 'تأكيد كلمة السر', 'password')
       + '<button class="p" id="go">حفظ</button>');
     $('go').onclick = async function () {
       var a = $('p1').value, b = $('p2').value;
-      if (a.length < 6) return msg('كلمة السر لازم 6 أحرف على الأقل');
+      if (a.length < 8) return msg('كلمة السر لازم 8 أحرف على الأقل');
       if (a !== b) return msg('كلمتا السر غير متطابقتين');
       var r = await sb.auth.updateUser({ password: a });
       if (r.error) return msg(r.error.message);
