@@ -1,3 +1,11 @@
+// توحيد رقم الموبايل السوري لصيغة 09XXXXXXXX (يرجع null إذا الرقم غلط)
+window.normSyPhone = function (v) {
+  var d = String(v || '').replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/\D/g, '');
+  d = d.replace(/^00/, '').replace(/^963/, '0');
+  if (/^9\d{8}$/.test(d)) d = '0' + d;
+  return /^09\d{8}$/.test(d) ? d : null;
+};
+
 (function () {
   var O = '#BD5F5F';
   var css = '#ab{position:fixed;inset:0;z-index:9999;background:#fff;display:flex;align-items:center;justify-content:center;direction:rtl;font-family:sans-serif;overflow:auto}'
@@ -36,21 +44,22 @@
 
   function signup() {
     view('إنشاء حساب',
-      inp('fn', 'الاسم الأول') + inp('ln', 'الاسم الثاني') + inp('e', 'الإيميل', 'email')
+      inp('fn', 'الاسم الأول') + inp('ln', 'الاسم الثاني') + inp('ph', 'رقم الموبايل (09XXXXXXXX)', 'tel') + inp('e', 'الإيميل', 'email')
       + inp('p1', 'كلمة السر (6 أحرف على الأقل)', 'password') + inp('p2', 'تأكيد كلمة السر', 'password')
       + '<button class="p" id="go">إنشاء الحساب</button><button id="back">رجوع</button>');
     $('back').onclick = login;
     $('go').onclick = async function () {
       var fn = $('fn').value.trim(), ln = $('ln').value.trim(), em = $('e').value.trim();
-      var a = $('p1').value, b = $('p2').value;
+      var a = $('p1').value, b = $('p2').value, ph = normSyPhone($('ph').value);
       if (!fn || !ln || !em) return msg('عبّي كل الحقول');
+      if (!ph) return msg('رقم الموبايل لازم يكون سوري مثل 0944123456');
       if (a.length < 6) return msg('كلمة السر لازم 6 أحرف على الأقل');
       if (a !== b) return msg('كلمتا السر غير متطابقتين');
       msg('جاري الإنشاء...', true);
       var r = await sb.auth.signUp({
         email: em, password: a,
         options: {
-          data: { first_name: fn, last_name: ln },
+          data: { first_name: fn, last_name: ln, name: fn + ' ' + ln, phone: ph },
           emailRedirectTo: location.origin + location.pathname
         }
       });

@@ -3,6 +3,16 @@
  if(!btn)return;
  function say(t){document.getElementById('msg').textContent=t}
  function ll(x){return Array.isArray(x)?{lat:+x[0],lng:+x[1]}:{lat:+x.lat,lng:+x.lng}}
+ // نافذة بتطلب رقم الموبايل إذا الحساب ما فيه رقم (الكابتن بحاجته ليتواصل مع الزبون)
+ function askPhone(){return new Promise(function(ok){
+  var w=document.createElement('div');
+  w.style.cssText='position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;direction:rtl;font-family:Cairo,sans-serif';
+  w.innerHTML='<div style="background:#fff;border-radius:18px;padding:20px;width:88%;max-width:360px;text-align:center"><b style="font-size:17px">رقم موبايلك</b><p style="color:#666;font-size:14px;margin:8px 0 12px">الكابتن رح يحتاجه ليتواصل معك</p><input type="tel" placeholder="09XXXXXXXX" style="width:100%;box-sizing:border-box;padding:14px;border:1px solid #ccc;border-radius:12px;font-size:17px;text-align:center;direction:ltr"><div class="e" style="color:#c00;min-height:20px;font-size:14px;margin:6px 0"></div><button class="s" style="width:100%;padding:14px;border:0;border-radius:12px;background:#BD5F5F;color:#fff;font:700 16px Cairo,sans-serif">حفظ</button><button class="c" style="width:100%;padding:10px;border:0;background:none;color:#666;font:600 14px Cairo,sans-serif;margin-top:6px">إلغاء</button></div>';
+  document.body.appendChild(w);
+  var i=w.querySelector('input');setTimeout(function(){i.focus()},50);
+  w.querySelector('.c').onclick=function(){w.remove();ok(null)};
+  w.querySelector('.s').onclick=function(){var p=normSyPhone(i.value);if(!p){w.querySelector('.e').textContent='اكتب رقم سوري صحيح مثل 0944123456';return}w.remove();ok(p)};
+ })}
  function here(){return new Promise(function(ok){navigator.geolocation.getCurrentPosition(function(p){ok([p.coords.latitude,p.coords.longitude])},function(){ok(null)},{enableHighAccuracy:true,timeout:8000})})}
  btn.onclick=async function(){
   var nod=window.noDestination===true,b=window.destLatLng;
@@ -13,14 +23,26 @@
   try{
    var u=(await sb.auth.getUser()).data.user;
    if(!u)throw new Error('سجل دخول أول');
-   var r=await sb.from('customers').select('id').eq('auth_id',u.id).limit(1);
+   var m=u.user_metadata||{};
+   var name=m.name||((m.first_name||'')+' '+(m.last_name||'')).trim()||'زبون';
+   var phone=normSyPhone(m.phone);
+   if(!phone){
+    btn.disabled=false;say('');
+    phone=await askPhone();
+    if(!phone)return say('لازم رقم موبايل لتطلب سيارة');
+    btn.disabled=true;say('عم نبعت الطلب...');
+    sb.auth.updateUser({data:{phone:phone,name:name}});
+   }
+   var r=await sb.from('customers').select('id,name,phone').eq('auth_id',u.id).limit(1);
    if(r.error)throw r.error;
    var c=r.data[0];
    if(!c){
-    var m=u.user_metadata||{};
-    var n=await sb.from('customers').insert({auth_id:u.id,name:m.name||'زبون',phone:m.phone||u.phone||u.email||u.id}).select('id').single();
+    var n=await sb.from('customers').insert({auth_id:u.id,name:name,phone:phone}).select('id').single();
     if(n.error)throw n.error;
     c=n.data;
+   }else if(c.phone!==phone||c.name!==name){
+    // الحسابات القديمة كانت تنحفظ باسم "زبون" والإيميل بدل الرقم
+    await sb.from('customers').update({name:name,phone:phone}).eq('id',c.id);
    }
    var q=document.getElementById('q');
    var p=[].slice.call(q.parentNode.querySelectorAll('input')).find(function(i){return i!==q});
