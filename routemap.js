@@ -8,7 +8,9 @@ window.showRouteMap=function(box,tripId,sb){
   if(!d||r.error){box.remove();return;}
   var m=L.map(box,{zoomControl:false,attributionControl:true,dragging:true,scrollWheelZoom:false});
   m.attributionControl.setPrefix(false);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
+  var gl=false;try{var cv=document.createElement('canvas');gl=!!(window.WebGLRenderingContext&&(cv.getContext('webgl2')||cv.getContext('webgl')));}catch(e){}
+  if(gl&&window.maplibregl&&L.maplibreGL){var vl=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/bright',attribution:'© OpenStreetMap'}).addTo(m);if(window.calmMap)calmMap(vl.getMaplibreMap());}
+  else L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
   var pts=(d.path||[]).filter(function(p){return p&&p.length===2});
   var ends=[d.pickup,d.dest].filter(function(p){return p&&p[0]!=null});
   var line;

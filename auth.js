@@ -42,7 +42,8 @@ window.normSyPhone = function (v) {
   function login() {
     view('<span class="yl-logo">🚕</span>يلا توصيله<div class="yl-tag" style="font-size:15px;font-weight:500;margin:6px 0 0">مشوارك أسهل، بسعر واضح</div>',
       inp('e', 'الإيميل', 'email') + inp('p', 'كلمة السر', 'password')
-      + '<button class="p" id="go">دخول</button><button id="new">إنشاء حساب جديد</button><button id="fg" style="border:none">نسيت كلمة السر؟</button>');
+      + '<button class="p" id="go">دخول</button><button id="new">إنشاء حساب جديد</button><button id="fg" style="border:none">نسيت كلمة السر؟</button><button id="lng" data-nolang="1" style="border:none;font-size:13px;opacity:.8">' + ((window.ylLang || 'ar') === 'en' ? 'عربي' : 'English') + '</button>');
+    if ($('lng')) $('lng').onclick = function () { if (window.setLang) setLang((window.ylLang || 'ar') === 'en' ? 'ar' : 'en'); };
     $('fg').onclick = forgot;
     $('go').onclick = async function () {
       var r = await sb.auth.signInWithPassword({ email: $('e').value.trim(), password: $('p').value });

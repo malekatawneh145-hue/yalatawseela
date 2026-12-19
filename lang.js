@@ -30,7 +30,7 @@
  window.alert=function(m){return _a.call(window,window.ylT(m))};
  window.confirm=function(m){return _c.call(window,window.ylT(m))};
  document.documentElement.lang='en';document.documentElement.dir='ltr';
- var css=document.createElement('style');css.textContent='body{direction:ltr}input,textarea{direction:ltr;text-align:left}#mp .s{right:auto!important;left:0}#mp .it,#mp .ph{text-align:left!important}#ylFareVal.approx::after{content:" approx."!important}';
+ var css=document.createElement('style');css.textContent='body{direction:ltr}input,textarea{direction:ltr;text-align:left}#mp .s{right:auto!important;left:0}#mp .it,#mp .ph{text-align:left!important}#ylFareVal.approx::after{content:" approx."!important}#mp .it .ch{transform:scaleX(-1)}.yl-pg .bk{transform:scaleX(-1)}#mp,.yl-pg,.ylSh,#dest,#sheet,#ylArr,#ylCx,#ylChat,#ylChips,#top,#ab{direction:ltr!important}#mp .hd{text-align:left}#ylEx>button{text-align:left!important}#ylEx>button span{flex:none!important}#dest .h .bk,#dest .back{transform:scaleX(-1)}.ylSh .rw,.yl-cd{text-align:left}';
  (document.head||document.documentElement).appendChild(css);
  var q=[],t=0;
  function flush(){t=0;var a=q;q=[];ob.disconnect();try{a.forEach(walk)}finally{ob.observe(document.documentElement,O)}}
