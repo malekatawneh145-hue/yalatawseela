@@ -4,7 +4,7 @@
  var X=window.orderExtras={passengers:1,bags:0,note:'',rider_name:'',rider_phone:''};
  var css=document.createElement('style');
  css.textContent='#ylEx{margin:0 0 8px;font-family:Cairo,sans-serif}body.ride-on #ylEx{display:none}'+
-  '#ylEx>button{width:100%;display:flex;align-items:center;gap:8px;background:var(--brand-soft,#E5F0E9);border:0;border-radius:12px;padding:9px 12px;font:700 14px Cairo,sans-serif;color:var(--ink,#151816);cursor:pointer;text-align:right}'+
+  '#ylEx>button{width:100%;display:flex;align-items:center;gap:8px;background:none;border:0;border-radius:0;padding:4px 0;font:700 14px Cairo,sans-serif;color:var(--brand,#0B5D2E);cursor:pointer;text-align:right}'+
   '#ylEx>button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ylEx>button i{font-style:normal;color:var(--brand,#0B5D2E)}'+
   '.ylSh{position:fixed;inset:0;z-index:100002;background:rgba(10,40,20,.35);display:flex;align-items:flex-end;justify-content:center;font-family:Cairo,sans-serif;direction:rtl}'+
   '.ylSh .c{background:#fff;width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;animation:ylShIn .22s ease-out}'+
@@ -22,14 +22,13 @@
  var promo=document.getElementById('ylPromo');
  go.parentNode.insertBefore(box,promo||go);
  function summary(){
-  var t=[X.passengers+(X.passengers===1?' راكب':' ركاب')];
-  if(X.bags)t.push(X.bags+(X.bags===1?' شنطة':' شنط'));
+  var t=[];
   if(X.rider_name)t.push('لـ '+X.rider_name);
   if(X.note)t.push('ملاحظة: '+X.note);
-  return t.join(' · ');
+  return t.length?t.join(' · '):'ملاحظة للكابتن أو طلب لشخص ثاني';
  }
- function paint(){box.innerHTML='';var b=document.createElement('button');b.type='button';b.setAttribute('aria-label','تفاصيل الطلب: '+summary());
-  var i=document.createElement('i');i.textContent='✎';var s=document.createElement('span');s.textContent=summary();b.append(s,i);b.onclick=open;box.appendChild(b);}
+ function paint(){box.innerHTML='';var b=document.createElement('button');b.type='button';b.setAttribute('aria-label',summary());
+  var i=document.createElement('i');i.textContent='✎';var s=document.createElement('span');s.textContent=summary();b.append(i,s);b.onclick=open;box.appendChild(b);}
  window.ylSheet=function(title){
   var w=document.createElement('div');w.className='ylSh';w.setAttribute('role','dialog');w.setAttribute('aria-label',title);
   var c=document.createElement('div');c.className='c';var h=document.createElement('h3');h.textContent=title;c.appendChild(h);w.appendChild(c);
@@ -47,10 +46,8 @@
  var T;
  function open(){
   T=Object.assign({},X);
-  var s=ylSheet('تفاصيل الطلب'),c=s.c;
-  stepper(c,'عدد الركاب','passengers',1,7);
-  stepper(c,'عدد الشنط','bags',0,6);
-  var nl=document.createElement('div');nl.style.paddingTop='10px';nl.innerHTML='<b>ملاحظة للكابتن</b>';
+  var s=ylSheet('ملاحظة أو طلب لشخص ثاني'),c=s.c;
+  var nl=document.createElement('div');nl.innerHTML='<b>ملاحظة للكابتن</b>';
   var nt=document.createElement('textarea');nt.maxLength=200;nt.placeholder='مثلاً: أنا قدام الصيدلية';nt.value=X.note;nl.appendChild(nt);c.appendChild(nl);
   var ck=document.createElement('label');ck.className='ck';var cb=document.createElement('input');cb.type='checkbox';cb.checked=!!X.rider_name;
   ck.append(cb,document.createTextNode('الطلب لشخص تاني'));c.appendChild(ck);

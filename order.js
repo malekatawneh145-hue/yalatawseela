@@ -50,9 +50,11 @@
    var q=document.getElementById('q');
    var p=[].slice.call(q.parentNode.querySelectorAll('input')).find(function(i){return i!==q});
    var from=ll(a),to=nod?{lat:null,lng:null}:ll(b);
+   var pname=window.realPlaceName?await realPlaceName(p&&p.value,from.lat,from.lng):((p&&p.value)||'موقعي الحالي');
+   var dname=nod?'بدون وجهة':(window.realPlaceName?await realPlaceName(q.value,to.lat,to.lng):(q.value||'مكان ع الخريطة'));
    var o=await sb.from('orders').insert({customer_id:c.id,
-    pickup_name:(p&&p.value)||'موقعي الحالي',pickup_lat:from.lat,pickup_lng:from.lng,
-    dest_name:nod?'بدون وجهة':(q.value||'مكان ع الخريطة'),dest_lat:to.lat,dest_lng:to.lng,
+    pickup_name:pname,pickup_lat:from.lat,pickup_lng:from.lng,
+    dest_name:dname,dest_lat:to.lat,dest_lng:to.lng,
     price:nod?null:window.tripPrice,promo_code:window.promoCode||null,
     passengers:(window.orderExtras||{}).passengers||1,bags:(window.orderExtras||{}).bags||0,
     note:(window.orderExtras||{}).note||null,rider_name:(window.orderExtras||{}).rider_name||null,rider_phone:(window.orderExtras||{}).rider_phone||null});

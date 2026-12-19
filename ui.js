@@ -221,7 +221,7 @@
     if(!silent&&$('msg'))$('msg').textContent='جاري تحديد موقعك...';
     navigator.geolocation.getCurrentPosition(function(p){
       var ll=[p.coords.latitude,p.coords.longitude];
-      if(window.map)window.map.setView(ll,16);
+      if(window.map){if(!locateMe.done&&window.map.flyTo)window.map.flyTo(ll,16,{duration:1.2});else window.map.setView(ll,16);locateMe.done=1;}
       window.setPick(ll);
       var pickEl=$('pickupInput');
       if(pickEl&&!pickEl.value){
@@ -347,9 +347,12 @@
   // اسم المكان بدل الأرقام: أقرب حي فورًا، وبعدين اسم الشارع من الخريطة إذا في نت
   function hkm(a,b,c,d){var r=Math.PI/180,x=Math.sin((c-a)*r/2),y=Math.sin((d-b)*r/2);return 12742*Math.asin(Math.sqrt(x*x+Math.cos(a*r)*Math.cos(c*r)*y*y));}
   window.nearHood=function(lat,lng){
-    var best=null,bd=3;
+    var best=null,bd=40;
     HOODS.forEach(function(h){var d=hkm(lat,lng,h.lat,h.lon);if(d<bd){bd=d;best=h;}});
-    return best?(bd<0.6?best.n:'قرب '+best.n):'مكان على الخريطة';
+    if(!best)return 'مكان على الخريطة';
+    var city=best.c&&best.c!==best.n?'، '+best.c:'';
+    if(bd>3)return 'قرب '+(best.c||best.n);
+    return (bd<0.6?best.n:'قرب '+best.n)+city;
   };
   var nameCache={},lastRev=0;
   window.placeName=function(lat,lng){
@@ -363,14 +366,25 @@
     }).then(function(r){return r.json()}).then(function(j){
       var a=(j&&j.address)||{};
       var road=a.road||a.pedestrian||a.footway||'';
-      var area=a.neighbourhood||a.suburb||a.quarter||a.city_district||a.village||a.town||'';
+      var area=a.neighbourhood||a.suburb||a.quarter||a.city_district||'';
+      var city=a.city||a.town||a.village||a.municipality||a.county||'';
       if(/^[\d\s.,-]+$/.test(road))road='';
-      var n=road&&area?road+'، '+area:(road||area||(j&&j.name)||quick);
+      var parts=[road,area,city].filter(function(x,i,arr){return x&&arr.indexOf(x)===i});
+      if(parts.length>2)parts=road?[road,city]:[area,city];
+      var n=parts.length?parts.join('، '):((j&&j.name)||quick);
       if(/^\s*$/.test(n))n=quick;
       nameCache[k]=n;return n;
     }).catch(function(){return quick});
   };
   // بيحط اسم المكان بخانة، بس إذا ما تغيّرت بالنص
+  // اسم حقيقي بدل "موقعي الحالي" (للطلب): بيستنى اسم الشارع ثانيتين بالكثير
+  window.realPlaceName=function(v,lat,lng){
+    v=(v||'').trim();
+    if(v&&!/^(موقعي الحالي|موقعك الحالي|مكان ع(لى)? الخريطة)$/.test(v))return Promise.resolve(v);
+    if(lat==null||lng==null)return Promise.resolve(v||'مكان على الخريطة');
+    var q=window.nearHood(lat,lng);
+    return Promise.race([window.placeName(lat,lng),new Promise(function(ok){setTimeout(function(){ok(q)},2500)})]).catch(function(){return q});
+  };
   window.fillPlaceName=function(inputs,lat,lng){
     inputs=inputs.filter(Boolean);
     var q=window.nearHood(lat,lng);
