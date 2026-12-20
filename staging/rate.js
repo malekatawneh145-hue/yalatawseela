@@ -46,7 +46,7 @@
    var l2=el('div','ln',null,bill);el('span',null,'خصم الكود '+(x.promo_code||''),l2);el('span',null,'- '+money(disc),l2);
   }
 
-  el('div','tl','كيف كان الكابتن '+(x.name||'')+'؟',c).style.marginTop='18px';
+  el('div','tl','كيف كان الكابتن'+(function(n){n=String(n||'').replace(/^\s*(ال)?كابتن\s*/,'').trim();return n?' '+n:''})(x.name)+'؟',c).style.marginTop='18px';
   if(x.car)el('div','sub',x.car,c);
   var stars=0,sr=el('div','stars',null,c),bs=[];
   for(var i=1;i<=5;i++)(function(n){
