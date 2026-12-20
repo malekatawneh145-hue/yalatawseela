@@ -33,37 +33,48 @@ window.fmtMin = function (m, short) {
   var hs = h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : h <= 10 ? h + ' ساعات' : h + ' ساعة';
   return r ? hs + ' و' + mins(r) : hs;
 };
-// "في تحديث جديد": كل 10 دقايق منشوف إذا الصفحة على السيرفر صار فيها ملفات أحدث، ومنعرض زر تحديث
-// (ما منعرضه وقت رحلة شغّالة)
+// تحديث التطبيق صامت: لما نلقى نسخة أحدث، منخبّيها لحتى لحظة آمنة (ما في رحلة، ما في فورم مفتوح، التطبيق رجع من الخلفية) ومنعمل reload بلا شريط ولا كبسة
 (function () {
-  // اسم الملف ← رقم نسخته
   function vers(t) { var o = {}; (String(t).match(/[\w.-]+\.(?:js|css|webp|png)\?v=[\w]+/g) || []).forEach(function (x) { var i = x.indexOf('?v='); o[x.slice(0, i)] = x.slice(i + 3); }); return o; }
-  // في تحديث بس إذا ملف موجود بالصفحة الحالية صار إلو رقم أحدث على السيرفر
-  // (الملفات اللي التطبيق بيضيفها لحاله بعد التحميل ما بتنحسب، كانت تطلّع الشريط كل مرة)
   function newer(srv, mine) { for (var k in srv) if (mine[k] != null && mine[k] !== srv[k]) return true; return false; }
-  var mine = null, shown = false;
+  function unsafe() {
+    if (window.activeRide || window.capOnTrip) return true;
+    var el = document.activeElement;
+    if (el && /^(input|textarea|select)$/i.test(el.tagName)) return true;
+    // نافذة ylMsg/ylAsk/ylPrompt مفتوحة
+    if (document.querySelector('.yl-dlg')) return true;
+    // الكابتن متصل: منستنى يروح على الخلفية (الـ reload بيضيع موقعه مؤقتاً)
+    if (window.capOnline) return true;
+    return false;
+  }
+  var mine = null, pending = false, timer = null;
+  function doReload() {
+    try { sessionStorage.setItem('yl_upd_at', Date.now()); } catch (e) {}
+    fetch(location.pathname, { cache: 'reload' }).catch(function () {}).then(function () { location.reload(); });
+  }
   function check() {
-    if (shown || document.hidden || !navigator.onLine) return;
-    try { if (Date.now() - (+sessionStorage.getItem('yl_upd_at') || 0) < 1800000) return; } catch (e) {} // ضغط تحديث من شوي
+    if (pending || document.hidden || !navigator.onLine) return;
+    try { if (Date.now() - (+sessionStorage.getItem('yl_upd_at') || 0) < 1800000) return; } catch (e) {}
     if (mine == null) mine = vers(document.documentElement.outerHTML);
     fetch(location.pathname + '?u=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
-      if (!t || !mine || !newer(vers(t), mine) || window.activeRide || window.capOnTrip) return;
-      shown = true;
-      var b = document.createElement('button');
-      b.id = 'ylUpd'; b.type = 'button';
-      b.textContent = 'في تحديث جديد للتطبيق · اضغط لتحدّث';
-      b.style.cssText = 'position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2147483641;border:0;border-radius:999px;' +
-        'padding:10px 18px;background:#12A150;color:#fff;font:800 14px Cairo,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer;direction:rtl;white-space:nowrap';
-      b.onclick = function () {
-        // منجيب الصفحة الجديدة من السيرفر (مش من ذاكرة المتصفح) قبل ما نعيد التحميل
-        b.disabled = true; b.textContent = 'عم نحدّث...';
-        try { sessionStorage.setItem('yl_upd_at', Date.now()); } catch (e) {}
-        fetch(location.pathname, { cache: 'reload' }).catch(function () {}).then(function () { location.reload(); });
-      };
-      document.body.appendChild(b);
+      if (!t || !mine || !newer(vers(t), mine)) return;
+      pending = true;
+      // لما يصير آمن (أو لما التطبيق يروح ويرجع): منعمل reload
+      tryUpdate();
     }).catch(function () {});
+  }
+  function tryUpdate() {
+    if (!pending) return;
+    if (!unsafe() && document.hidden) return doReload(); // الصفحة بالخلفية: فرصة ذهبية
+    if (!unsafe() && document.visibilityState === 'visible') {
+      // الصفحة ظاهرة وآمنة: منستنى ثانيتين (الزبون ممكن يبدأ يكتب) وبعدين منحدّث
+      clearTimeout(timer); timer = setTimeout(function () { if (!unsafe()) doReload(); }, 2500);
+    }
   }
   setTimeout(check, 60000);
   setInterval(check, 600000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(check, 3000); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { if (pending && !unsafe()) doReload(); } // طلعت من التطبيق وما في رحلة: خلّصنا
+    else setTimeout(function () { check(); tryUpdate(); }, 3000);
+  });
 })();
