@@ -121,6 +121,7 @@
     pf.body.querySelector('#pfE').value = (window._ylUser && window._ylUser.email) || '';
     pf.body.querySelector('#pfErr').textContent = '';
     pf.open();
+    sb.rpc('my_phone_locked').then(function (r) { var i = pf.body.querySelector('#pfP'); i.disabled = !!r.data; i.title = r.data ? 'رقمك مربوط برحلاتك وما بيتغيّر. لتغييره احكي مع الدعم' : ''; var e = pf.body.querySelector('#pfErr'); if (r.data && !e.textContent) e.textContent = 'رقم الموبايل ما بيتغيّر بعد أول رحلة. لتغييره احكي مع الدعم'; });
   }
   pf.body.querySelector('#pfSave').onclick = async function () {
     var f = pf.body.querySelector('#pfF').value.trim(), l = pf.body.querySelector('#pfL').value.trim();
@@ -331,7 +332,7 @@
       y.disabled = true;
       var r = await sb.rpc('request_account_deletion', { p_app: 'passenger', p_reason: null });
       if (r.error) { y.disabled = false; if (window.toast) toast('ما زبط، جرّب كمان مرة'); return; }
-      s.close(); await sb.auth.signOut(); alert('انحذف حسابك. شكراً إنك جرّبت يلا توصيله.'); location.reload();
+      s.close(); await sb.auth.signOut(); wipeLocal(); alert('انحذف حسابك. شكراً إنك جرّبت يلا توصيله.'); location.reload();
     };
     s.c.append(t, y, n);
   };
@@ -386,8 +387,10 @@
     + '<a class="yl-bt g" href="terms.html" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box">شروط الاستخدام والخصوصية</a>';
   p.querySelector('#mAbout').onclick = ab.open;
 
+  // خروج أو حذف حساب: منمسح الأماكن المحفوظة من الموبايل (ما تروح لحساب تاني يفوت بعدين)
+  function wipeLocal() { ['yl_saved', 'yl_saved_names', 'yl_recent', 'yl_pn'].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); }
   p.querySelector('#lo').onclick = async function () {
-    await sb.auth.signOut();
+    await sb.auth.signOut(); wipeLocal();
     closeMenu();
     location.reload();
   };

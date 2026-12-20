@@ -225,8 +225,8 @@
  }
  window.ylTick=tick;
  // تحديث فوري لما الكابتن يقبل أو يغيّر الحالة (الرسالة بس بتقول "حدّث")
- var live=sb.channel('yl-live'),lastLive=0;
- live.on('broadcast',{event:'ride'},function(){var n=Date.now();if(n-lastLive<800||!window.activeRide)return;lastLive=n;tick();}).subscribe();
+ var live=sb.channel('yl-live'),lastLive=0,liveT=null;
+ live.on('broadcast',{event:'ride'},function(){if(!window.activeRide||liveT)return;var n=Date.now(),go=function(){lastLive=Date.now();liveT=null;tick()};if(n-lastLive<2000){liveT=setTimeout(go,2000-(n-lastLive));return}go()}).subscribe(); // حد أقصى تحديث كل ثانيتين
  window.ylPing=function(ev){try{live.send({type:'broadcast',event:ev,payload:{}})}catch(e){}};
  // كل 4 ثواني وقت في طلب أو رحلة (حتى بالخلفية مشان الإشعارات)، وبدونها كل 12 ثانية، وبالخلفية بدون رحلة ما منسأل
  var lastTick=0,fastUntil=0,_t=tick;tick=function(){if(busy){setTimeout(tick,600);return}lastTick=Date.now();return _t()};
