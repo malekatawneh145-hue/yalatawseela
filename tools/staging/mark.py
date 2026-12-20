@@ -10,13 +10,14 @@ for f in os.listdir(d):
     s=s.replace('<body>','<body>'+ribbon,1) if '<body>' in s else re.sub(r'(<body[^>]*>)',lambda m:m.group(1)+ribbon,s,count=1)
     s=re.sub(r'<title>([^<]*)</title>',r'<title>تجربة · \1</title>',s,count=1)
     open(p,'w',encoding='utf-8').write(s)
-p=os.path.join(d,'manifest.json')
-if os.path.exists(p):
-  m=json.load(open(p,encoding='utf-8'))
-  for k in ('name','short_name'):
-    if k in m: m[k]=m[k]+' (تجربة)'
-  m['id']=m.get('id','/'+repo+'/').rstrip('/')+'/staging/'
-  json.dump(m,open(p,'w',encoding='utf-8'),ensure_ascii=False,indent=1)
+for mf in ('manifest.json','admin-manifest.json'):
+ p=os.path.join(d,mf)
+ if os.path.exists(p):
+   m=json.load(open(p,encoding='utf-8'))
+   for k in ('name','short_name'):
+     if k in m: m[k]=m[k]+' (تجربة)'
+   m['id']=m.get('id','/'+repo+'/').rstrip('/')+'/staging/'
+   json.dump(m,open(p,'w',encoding='utf-8'),ensure_ascii=False,indent=1)
 p=os.path.join(d,'sw.js')
 s=open(p,encoding='utf-8').read()
 s2=re.sub(r"var C='(yl|cap)-v",r"var C='\1-stg-v",s,count=1); assert s2!=s; open(p,'w',encoding='utf-8').write(s2)
