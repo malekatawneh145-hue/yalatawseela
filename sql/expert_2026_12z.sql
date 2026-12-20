@@ -84,7 +84,8 @@ grant execute on function public.accept_order(uuid) to authenticated;
 -- ============ 5. حذف الحساب: صاحب التطبيق بيقدر يمسح ملفات الحساب (صور وأوراق) ============
 create or replace function public.is_owner()
 returns boolean language sql stable security definer set search_path to 'public' as $$
-  select exists (select 1 from admins where id = auth.uid() and role = 'owner')
+  -- صاحب التطبيق + لازم يكون داخل بالتحقق بخطوتين (is_admin بتفحصه)
+  select public.is_admin() and exists (select 1 from public.admins where id = auth.uid() and role = 'owner')
 $$;
 revoke execute on function public.is_owner() from public, anon;
 grant execute on function public.is_owner() to authenticated;
@@ -120,7 +121,7 @@ create or replace function public.report_sos_captain(p_lat double precision defa
 returns void language plpgsql security definer set search_path to 'public' as $$
 declare v_driver uuid; v_trip uuid;
 begin
-  select id into v_driver from drivers where auth_id = auth.uid();
+  select id into v_driver from drivers where auth_id = auth.uid() and approval = 'approved';
   if v_driver is null then raise exception 'not_driver'; end if;
   select id into v_trip from trips where driver_id = v_driver and status in ('coming', 'arrived', 'started') limit 1;
   if (select count(*) from sos_events where driver_id = v_driver and at > now() - interval '10 minutes') < 5 then
