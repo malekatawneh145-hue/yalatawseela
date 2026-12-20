@@ -78,7 +78,7 @@
   var r=await sb.rpc('send_chat',{p_trip:trip,p_body:t});
   if(r.error){
    var m=r.error.message||'';
-   if(window.toast)toast(m.indexOf('too_many')>-1?'بعتت رسائل كثير، استنى شوي':m.indexOf('trip_closed')>-1?'الرحلة خلصت، ما بتقدر تبعت':'ما انبعتت الرسالة، تأكد من النت');
+   (window.toast||function(x){alert(x)})(m.indexOf('too_many')>-1?'بعتت رسائل كثير، استنى شوي':m.indexOf('trip_closed')>-1?'الرحلة خلصت، ما بتقدر تبعت':'ما انبعتت الرسالة، تأكد من النت');
    inp.value=t;return;
   }
   if(window.ylPing)ylPing('chat');
@@ -89,7 +89,8 @@
   watch:function(id){
    if(!id)return;
    if(id!==trip){trip=id;last=0;msgs=[];unread=0;badge();}
-   if(!poll){pull();poll=setInterval(function(){if(!document.hidden)pull()},open?3000:6000);}
+   // الشات مفتوح: كل 3 ثواني، مسكّر: كل 6، والتطبيق بالخلفية برحلة شغّالة: كل 15 (لحتى ما تفوته رسالة)
+   if(!poll){pull();var lp=Date.now();poll=setInterval(function(){var g=document.hidden?15000:open?3000:6000;if(Date.now()-lp>=g-100){lp=Date.now();pull()}},3000);}
   },
   stop:function(){clearInterval(poll);poll=null;trip=null;msgs=[];last=0;unread=0;badge();close();},
   open:function(title){

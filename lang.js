@@ -4,5 +4,5 @@
  window.ylLang=L;
  window.setLang=function(l){try{localStorage.setItem('yl_lang',l)}catch(e){}location.reload();};
  if(L!=='en')return;
- document.write('<script src="lang-en.js?v=6"><\/script>');
+ document.write('<script src="lang-en.js?v=7"><\/script>');
 })();

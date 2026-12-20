@@ -206,7 +206,11 @@
    if(wk)wk.style.display=weak?'block':'none';
    document.body.classList.toggle('ride-on',!done);
    if(done){clearInterval(timerH);if(selfCancel||s==='finished')closeCx();}
-   else if(s!=='pending'||s!==lastStatus)paintCard(x); // البحث ما بنعيد رسمه كل مرة مشان ما يرجع العداد والحركة
+   else if(s!=='pending'||s!==lastStatus){
+    // الكرت بينرسم بس إذا تغيّر شي فيه (مش موقع السيارة)، كان ينرسم كل 4 ثواني تحت إصبع الزبون
+    var cs=JSON.stringify(x,function(k,v){if(k==='drv_lat'||k==='drv_lng')return v==null?v:Math.round(v*500)/500;return /_seen|seen_s|updated_at|path/.test(k)?undefined:v});
+    if(cs!==window._ylCardSig||s!==lastStatus){window._ylCardSig=cs;paintCard(x)}
+   } // البحث ما بنعيد رسمه كل مرة مشان ما يرجع العداد والحركة
    if(s==='cancelled'&&!selfCancel&&lastStatus&&lastStatus!=='cancelled'){
     var why=x.cancel_reason||'';
     if(why.indexOf('انتهت المهلة')===0)info('😔','ما لقينا كابتن قريب','كل الكباتن مشغولين هلأ. جرّب تطلب كمان مرة.',true);
@@ -229,7 +233,7 @@
  live.on('broadcast',{event:'ride'},function(){if(!window.activeRide||liveT)return;var n=Date.now(),go=function(){lastLive=Date.now();liveT=null;tick()};if(n-lastLive<2000){liveT=setTimeout(go,2000-(n-lastLive));return}go()}).subscribe(); // حد أقصى تحديث كل ثانيتين
  window.ylPing=function(ev){try{live.send({type:'broadcast',event:ev,payload:{}})}catch(e){}};
  // كل 4 ثواني وقت في طلب أو رحلة (حتى بالخلفية مشان الإشعارات)، وبدونها كل 12 ثانية، وبالخلفية بدون رحلة ما منسأل
- var lastTick=0,fastUntil=0,_t=tick;tick=function(){if(busy){setTimeout(tick,600);return}lastTick=Date.now();return _t()};
+ var lastTick=0,fastUntil=0,_t=tick,retryT=null;tick=function(){if(busy){if(!retryT)retryT=setTimeout(function(){retryT=null;tick()},600);return}lastTick=Date.now();return _t()}; // محاولة إعادة وحدة بس (ما بتتراكم)
  // بعد طلب جديد (أو تغيير): منسأل بسرعة دقيقة كاملة حتى لو السيرفر لسا ما بيّن الطلب
  window.ylTick=function(){fastUntil=Date.now()+60000;return tick()};
  setInterval(function(){

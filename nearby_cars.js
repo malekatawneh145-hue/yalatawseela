@@ -15,9 +15,11 @@
   }
   function clear(){markers.forEach(function(m){try{map.removeLayer(m)}catch(e){}});markers=[];}
 
-  var tickN=0;
+  var tickN=0,moving=false,hooked=false;
+  function hook(){if(hooked||!window.map||!map.on)return;hooked=true;map.on('movestart',function(){moving=true});map.on('moveend',function(){moving=false})}
   setInterval(async function(){
     if(!window.map||!window.sb||!getIcon()||document.hidden)return;
+    hook();
     // توفير الإنترنت: منحدّث السيارات القريبة كل 10 ثواني بدل 2
     if(window.ylSaveData&&(tickN++%5))return;
     if(window.activeRide){clear();return;}
@@ -25,6 +27,8 @@
     var lat=c.lat!==undefined?c.lat:c[0],lng=c.lng!==undefined?c.lng:c[1];
     var key=(+lat).toFixed(3)+','+(+lng).toFixed(3);
     if(key===lastKey&&Date.now()-lastAt<15000)return;
+    // وقت سحب الخريطة ما منسأل كل ثانيتين: منستنى توقف، وبين سؤالين 6 ثواني على الأقل
+    if(moving||Date.now()-lastAt<6000)return;
     lastKey=key;lastAt=Date.now();
     var r=await sb.rpc('nearby_cars',{p_lat:+lat,p_lng:+lng});
     if(r.error||!Array.isArray(r.data))return;
