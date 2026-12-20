@@ -106,7 +106,8 @@
  }
  setInterval(function(){
   var n=Date.now();if(window.activeRide)lastRide=n;
-  if(n-lastAsk>=(n-lastRide<120000?5000:30000))ask();
+  // قريب من رحلة: كل 5 ثواني، لعشر دقايق بعدها: كل 30، وبعدين كل 5 دقايق بس (توفير نت وبطارية)
+  if(n-lastAsk>=(n-lastRide<120000?5000:n-lastRide<600000?30000:300000))ask();
  },5000);
- document.addEventListener('visibilitychange',function(){if(!document.hidden)ask()});
+ document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-lastAsk>60000)ask()});
 })();

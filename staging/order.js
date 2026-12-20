@@ -14,17 +14,21 @@
   w.querySelector('.s').onclick=function(){var p=normSyPhone(i.value);if(!p){w.querySelector('.e').textContent='اكتب رقم سوري صحيح مثل 0944123456';return}w.remove();ok(p)};
  })}
  function here(){return new Promise(function(ok){navigator.geolocation.getCurrentPosition(function(p){ok([p.coords.latitude,p.coords.longitude])},function(){ok(null)},{enableHighAccuracy:true,timeout:8000})})}
+ // مهلة لكل طلب للسيرفر: النت الضعيف ما بيعلّق الزر للأبد
+ function T(pr,ms){return Promise.race([pr,new Promise(function(_,no){setTimeout(function(){no(new Error('timeout'))},ms||15000)})])}
  btn.onclick=async function(){
+  if(btn.disabled)return;
+  btn.disabled=true; // من أول كبسة (حتى وقت تحديد الموقع)
   if(window.ylAskNotify)ylAskNotify();
   var nod=window.noDestination===true,b=window.destLatLng;
   var a=window.pickupLatLng||await here();
-  if(!a)return say('حدد موقعك أول');
-  if(!nod&&!b)return say('حدد وجهتك أو اختار بدون وجهة');
+  if(!a){btn.disabled=false;return say('حدد موقعك أول')}
+  if(!nod&&!b){btn.disabled=false;return say('حدد وجهتك أو اختار بدون وجهة')}
   var q0=document.getElementById('q'),p0=q0&&[].slice.call(q0.parentNode.querySelectorAll('input')).find(function(i){return i!==q0});
-  if(window.confirmPickup&&!(await confirmPickup((p0&&p0.value)||'موقعك الحالي')))return;
-  btn.disabled=true;say('عم نبعت الطلب...');
+  if(window.confirmPickup&&!(await confirmPickup((p0&&p0.value)||'موقعك الحالي'))){btn.disabled=false;return}
+  say('عم نبعت الطلب...');
   try{
-   var u=(await sb.auth.getUser()).data.user;
+   var u=(await T(sb.auth.getUser())).data.user;
    if(!u)throw new Error('سجل دخول أول');
    var m=u.user_metadata||{};
    var name=m.name||((m.first_name||'')+' '+(m.last_name||'')).trim()||'زبون';
@@ -36,11 +40,11 @@
     btn.disabled=true;say('عم نبعت الطلب...');
     sb.auth.updateUser({data:{phone:phone,name:name}});
    }
-   var r=await sb.from('customers').select('id,name,phone').eq('auth_id',u.id).limit(1);
+   var r=await T(sb.from('customers').select('id,name,phone').eq('auth_id',u.id).limit(1));
    if(r.error)throw r.error;
    var c=r.data[0];
    if(!c){
-    var n=await sb.from('customers').insert({auth_id:u.id,name:name,phone:phone}).select('id').single();
+    var n=await T(sb.from('customers').insert({auth_id:u.id,name:name,phone:phone}).select('id').single());
     if(n.error)throw n.error;
     c=n.data;
    }else if(c.phone!==phone||c.name!==name){
@@ -50,16 +54,20 @@
    var q=document.getElementById('q');
    var p=[].slice.call(q.parentNode.querySelectorAll('input')).find(function(i){return i!==q});
    var from=ll(a),to=nod?{lat:null,lng:null}:ll(b);
-   var pname=window.realPlaceName?await realPlaceName(p&&p.value,from.lat,from.lng):((p&&p.value)||'موقعي الحالي');
-   var dname=nod?'بدون وجهة':(window.realPlaceName?await realPlaceName(q.value,to.lat,to.lng):(q.value||'مكان ع الخريطة'));
-   var o=await sb.from('orders').insert({customer_id:c.id,
+   var pname=window.realPlaceName?await T(realPlaceName(p&&p.value,from.lat,from.lng),6000).catch(function(){return (p&&p.value)||'موقعي الحالي'}):((p&&p.value)||'موقعي الحالي');
+   var dname=nod?'بدون وجهة':(window.realPlaceName?await T(realPlaceName(q.value,to.lat,to.lng),6000).catch(function(){return q.value||'مكان ع الخريطة'}):(q.value||'مكان ع الخريطة'));
+   var o=await T(sb.from('orders').insert({customer_id:c.id,
     pickup_name:pname,pickup_lat:from.lat,pickup_lng:from.lng,
     dest_name:dname,dest_lat:to.lat,dest_lng:to.lng,
     price:nod?null:window.tripPrice,promo_code:window.promoCode||null,
     passengers:(window.orderExtras||{}).passengers||1,bags:(window.orderExtras||{}).bags||0,
-    note:(window.orderExtras||{}).note||null,rider_name:(window.orderExtras||{}).rider_name||null,rider_phone:(window.orderExtras||{}).rider_phone||null});
+    note:(window.orderExtras||{}).note||null,rider_name:(window.orderExtras||{}).rider_name||null,rider_phone:(window.orderExtras||{}).rider_phone||null}),20000);
    if(o.error)throw o.error;
    say('');if(window.clearPromo)clearPromo();if(window.resetOrderExtras)resetOrderExtras();if(window.ylPing)ylPing('orders');if(window.ylTick)ylTick();
-  }catch(e){btn.disabled=false;var em=e.message||'';say((window.promoErr&&promoErr(em))||(em.indexOf('too_many_orders')>-1?'طلبت كتير بآخر ساعة، جرّب بعد شوي':em.indexOf('driver_on_trip')>-1?'إنت بنص رحلة ككابتن، خلّصها وبعدين اطلب':em.indexOf('active_order')>-1?'عندك طلب شغّال، استنى لينتهي أو ألغيه':em.indexOf('customer_blocked')>-1?'حسابك موقوف، تواصل مع خدمة العملاء':'خطأ: '+em))}
+  }catch(e){btn.disabled=false;var em=e.message||'';
+   // غلط نت: يمكن الطلب وصل فعلاً. منشيّك قبل ما نقول "ما زبط"
+   if(/timeout|fetch|network|load failed/i.test(em)&&window.ylTick){say('عم نتأكد إذا وصل طلبك...');try{await T(Promise.resolve(ylTick()),10000)}catch(x){}if(window.activeRide){say('');return}}
+   if(em.indexOf('active_order')>-1&&window.ylTick)ylTick(); // بيبيّن طلبه الشغّال
+   say((window.promoErr&&promoErr(em))||(em.indexOf('too_many_orders')>-1?'طلبت كتير بآخر ساعة، جرّب بعد شوي':em.indexOf('driver_on_trip')>-1?'إنت بنص رحلة ككابتن، خلّصها وبعدين اطلب':em.indexOf('active_order')>-1?'عندك طلب شغّال، استنى لينتهي أو ألغيه':em.indexOf('customer_blocked')>-1?'حسابك موقوف، تواصل مع خدمة العملاء':(window.ylErr?ylErr(e):'صار خطأ، جرّب كمان مرة')))}
  };
 })();

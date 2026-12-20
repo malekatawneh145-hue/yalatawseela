@@ -36,21 +36,30 @@ window.fmtMin = function (m, short) {
 // "في تحديث جديد": كل 10 دقايق منشوف إذا الصفحة على السيرفر صار فيها ملفات أحدث، ومنعرض زر تحديث
 // (ما منعرضه وقت رحلة شغّالة)
 (function () {
-  function sig(t) { return (String(t).match(/[\w.-]+\.(?:js|css|webp|png)\?v=[\w]+/g) || []).sort().join('|'); }
+  // اسم الملف ← رقم نسخته
+  function vers(t) { var o = {}; (String(t).match(/[\w.-]+\.(?:js|css|webp|png)\?v=[\w]+/g) || []).forEach(function (x) { var i = x.indexOf('?v='); o[x.slice(0, i)] = x.slice(i + 3); }); return o; }
+  // في تحديث بس إذا ملف موجود بالصفحة الحالية صار إلو رقم أحدث على السيرفر
+  // (الملفات اللي التطبيق بيضيفها لحاله بعد التحميل ما بتنحسب، كانت تطلّع الشريط كل مرة)
+  function newer(srv, mine) { for (var k in srv) if (mine[k] != null && mine[k] !== srv[k]) return true; return false; }
   var mine = null, shown = false;
   function check() {
     if (shown || document.hidden || !navigator.onLine) return;
-    if (mine == null) mine = sig(document.documentElement.outerHTML);
+    try { if (Date.now() - (+sessionStorage.getItem('yl_upd_at') || 0) < 1800000) return; } catch (e) {} // ضغط تحديث من شوي
+    if (mine == null) mine = vers(document.documentElement.outerHTML);
     fetch(location.pathname + '?u=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
-      var s = sig(t);
-      if (!s || !mine || s === mine || window.activeRide || window.capOnTrip) return;
+      if (!t || !mine || !newer(vers(t), mine) || window.activeRide || window.capOnTrip) return;
       shown = true;
       var b = document.createElement('button');
       b.id = 'ylUpd'; b.type = 'button';
       b.textContent = 'في تحديث جديد للتطبيق · اضغط لتحدّث';
       b.style.cssText = 'position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2147483641;border:0;border-radius:999px;' +
         'padding:10px 18px;background:#12A150;color:#fff;font:800 14px Cairo,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer;direction:rtl;white-space:nowrap';
-      b.onclick = function () { location.reload(); };
+      b.onclick = function () {
+        // منجيب الصفحة الجديدة من السيرفر (مش من ذاكرة المتصفح) قبل ما نعيد التحميل
+        b.disabled = true; b.textContent = 'عم نحدّث...';
+        try { sessionStorage.setItem('yl_upd_at', Date.now()); } catch (e) {}
+        fetch(location.pathname, { cache: 'reload' }).catch(function () {}).then(function () { location.reload(); });
+      };
       document.body.appendChild(b);
     }).catch(function () {});
   }

@@ -28,5 +28,17 @@
     var r = e.reason || {};
     log(r.message || (typeof r === 'string' ? r : JSON.stringify(r).slice(0, 300)), null, null, r.stack);
   });
+  // مترجم أخطاء واحد: المستخدم بيشوف رسالة عربية مفهومة، والنص التقني بينسجّل عندنا
+  window.ylErr = function (e, fallback) {
+    var m = String((e && (e.message || e.error_description || e)) || '');
+    var R = [[/fetch|network|timeout|load failed|offline|abort/i, 'النت ضعيف أو مقطوع، جرّب كمان مرة'],
+      [/rate limit|too many/i, 'محاولات كتير، استنى شوي وجرّب'],
+      [/jwt|session|not authenticated|auth/i, 'انتهت جلستك، اطلع وادخل من جديد'],
+      [/permission|denied|not allowed|row-level/i, 'ما عندك صلاحية لهالشي'],
+      [/payload too large|too large|size/i, 'الملف كبير كتير، جرّب صورة أصغر']];
+    for (var i = 0; i < R.length; i++) if (R[i][0].test(m)) { log('ylErr: ' + m, null, null, null); return R[i][1]; }
+    if (m) log('ylErr: ' + m, null, null, null);
+    return fallback || 'صار خطأ، جرّب كمان مرة';
+  };
   window.logErr = function (m, extra) { log(m, extra || null, null, new Error(m).stack); };
 })();

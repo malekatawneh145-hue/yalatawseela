@@ -46,8 +46,17 @@ window.normSyPhone = function (v) {
     if ($('lng')) $('lng').onclick = function () { if (window.setLang) setLang((window.ylLang || 'ar') === 'en' ? 'ar' : 'en'); };
     $('fg').onclick = forgot;
     $('go').onclick = async function () {
-      var r = await sb.auth.signInWithPassword({ email: $('e').value.trim(), password: $('p').value });
-      if (r.error) msg(r.error.message.indexOf('not confirmed') > -1 ? 'اضغط رابط التأكيد اللي وصلك على الإيميل أول' : 'الإيميل أو كلمة السر غلط');
+      // الزر بيتعطّل وقت الدخول، وغلط النت ما بيطلع "كلمة السر غلط"
+      var go = $('go'), t0 = go.textContent; go.disabled = true; go.textContent = 'جاري الدخول…';
+      var r;
+      try { r = await sb.auth.signInWithPassword({ email: $('e').value.trim(), password: $('p').value }); }
+      catch (e) { r = { error: { message: 'network ' + (e && e.message || '') } }; }
+      go.disabled = false; go.textContent = t0;
+      if (r.error) {
+        var em = String(r.error.message || '');
+        msg(/not confirmed/i.test(em) ? 'اضغط رابط التأكيد اللي وصلك على الإيميل أول'
+          : /invalid login|invalid credentials|invalid_grant/i.test(em) ? 'الإيميل أو كلمة السر غلط' : ar(em));
+      }
       else box.style.display = 'none';
     };
     $('new').onclick = signup;
