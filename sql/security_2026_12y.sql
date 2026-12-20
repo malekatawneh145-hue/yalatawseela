@@ -44,7 +44,8 @@ begin
   where t.driver_id = v_driver and t.status = 'started';
 end $function$;
 
--- سقف الكيلومترات المسموح لرحلة: مسافة السيرفر +25% +1 كم، وأوقات الانقطاع بتنحسب على 70 كم/س، وبالحد الأقصى 400 كم
+-- سقف الكيلومترات المسموح لرحلة: مسافة السيرفر +25% +1 كم، وأوقات الانقطاع بتنحسب على 70 كم/س
+-- (وإذا ما وصل ولا موقع طول الرحلة: 30 كم/س)، وبالحد الأقصى 400 كم
 create or replace function public.trip_km_cap(p_trip uuid)
  returns numeric
  language sql
@@ -53,9 +54,9 @@ create or replace function public.trip_km_cap(p_trip uuid)
  set search_path to 'public'
 as $function$
   select least(400, round((t.srv_km * 1.25 + 1
-    + (t.srv_gap_s + case when t.srv_at is null
-                          then extract(epoch from now() - coalesce(t.started_at, now()))
-                          else greatest(0, extract(epoch from now() - t.srv_at) - 120) end) / 3600.0 * 70)::numeric, 3))
+    + case when t.srv_at is null
+           then extract(epoch from now() - coalesce(t.started_at, now())) / 3600.0 * 30
+           else (t.srv_gap_s + greatest(0, extract(epoch from now() - t.srv_at) - 120)) / 3600.0 * 70 end)::numeric, 3))
   from trips t where t.id = p_trip
 $function$;
 revoke all on function public.trip_km_cap(uuid) from public, anon, authenticated;
@@ -78,20 +79,25 @@ create or replace function public.set_trip_status(p_trip uuid, p_status text, p_
  set search_path to 'public'
 as $function$
 declare v_order uuid; v_started timestamptz; v_km numeric; v_price numeric; v_cap numeric; v_srv numeric;
-  -- وقت الحدث من الموبايل (لما النت مقطوع بينبعت بعدين): مش أقدم من ساعتين ومش بالمستقبل
-  v_at timestamptz := least(now(), greatest(coalesce(p_at, now()), now() - interval '2 hours'));
+  -- وقت الحدث من الموبايل (لما النت مقطوع بينبعت بعدين): مش أقدم من ربع ساعة ("وصلت": 10 دقايق) ومش بالمستقبل
+  v_at timestamptz := least(now(), greatest(coalesce(p_at, now()),
+                        now() - case when p_status = 'arrived' then interval '10 minutes' else interval '15 minutes' end));
   v_from text[];
 begin
   if p_status not in ('arrived','started','finished') then raise exception 'bad_status'; end if;
-  if p_status = 'arrived' and (p_at is null or p_at > now() - interval '1 minute') and not arrival_ok(p_trip) then
-    raise exception 'too_far_from_customer';
+  -- "وصلت": لازم موقع جديد (آخر دقيقتين) وضمن 500 متر من الزبون
+  if p_status = 'arrived' then
+    if not arrival_fresh(p_trip) then raise exception 'location_stale'; end if;
+    if not arrival_ok(p_trip) then raise exception 'too_far_from_customer'; end if;
   end if;
   -- الترتيب: جاي ← وصل ← بلّش ← خلص (ما في إنهاء قبل البداية)
   v_from := case p_status when 'arrived' then array['coming']
                           when 'started' then array['coming','arrived']
                           else array['started'] end;
   update trips t set status = p_status, updated_at = now(),
-         started_at = case when p_status = 'started' then coalesce(t.started_at, greatest(v_at, coalesce(t.arrived_at, v_at))) else t.started_at end,
+         started_at = case when p_status = 'started' then coalesce(t.started_at, greatest(v_at, coalesce(t.arrived_at, v_at),
+                        (select o.created_at from orders o where o.id = t.order_id))) else t.started_at end,
+         -- (البداية مش قبل وقت الطلب)
          arrived_at = case when p_status = 'arrived' then coalesce(t.arrived_at, v_at) else t.arrived_at end
    where t.id = p_trip and t.status = any(v_from)
      and t.driver_id in (select id from drivers where auth_id = auth.uid())
@@ -244,6 +250,9 @@ begin
       new.license_expires := null;
       new.papers_expires := null;
       new.reject_reason := null;
+      new.status := 'offline';
+      new.cur_lat := null; new.cur_lng := null; new.loc_updated_at := null;
+      new.home_lat := null; new.home_lng := null; new.home_until := null;
     else
       new.approval := old.approval;
       new.auth_id := old.auth_id;
@@ -251,6 +260,10 @@ begin
       new.license_expires := old.license_expires;
       new.papers_expires := old.papers_expires;
       new.reject_reason := old.reject_reason;
+      -- الموقع والحالة و"رايح عالبيت": بس عن طريق update_my_location / set_my_online / set_going_home
+      new.status := old.status;
+      new.cur_lat := old.cur_lat; new.cur_lng := old.cur_lng; new.loc_updated_at := old.loc_updated_at;
+      new.home_lat := old.home_lat; new.home_lng := old.home_lng; new.home_until := old.home_until;
       if old.approval = 'rejected' and (
            new.id_url is distinct from old.id_url or
            new.license_url is distinct from old.license_url or
@@ -477,12 +490,24 @@ create or replace function public.arrival_ok(p_trip uuid)
  set search_path to 'public'
 as $function$
   select coalesce((
-    select case when d.loc_updated_at > now() - interval '2 minutes' and d.cur_lat is not null and o.pickup_lat is not null
-                then km_between(d.cur_lat, d.cur_lng, o.pickup_lat, o.pickup_lng) <= 0.5
-                else true end
+    select case when o.pickup_lat is null then true
+                when d.cur_lat is null then false
+                else km_between(d.cur_lat, d.cur_lng, o.pickup_lat, o.pickup_lng) <= 0.5 end
     from trips t join drivers d on d.id = t.driver_id join orders o on o.id = t.order_id
     where t.id = p_trip), true)
 $function$;
 revoke all on function public.arrival_ok(uuid) from public, anon, authenticated;
+
+create or replace function public.arrival_fresh(p_trip uuid)
+ returns boolean
+ language sql
+ stable
+ security definer
+ set search_path to 'public'
+as $function$
+  select coalesce((select d.loc_updated_at > now() - interval '2 minutes'
+                   from trips t join drivers d on d.id = t.driver_id where t.id = p_trip), false)
+$function$;
+revoke all on function public.arrival_fresh(uuid) from public, anon, authenticated;
 
 notify pgrst, 'reload schema';

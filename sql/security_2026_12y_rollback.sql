@@ -323,5 +323,6 @@ begin
 end $function$;
 
 drop function if exists public.arrival_ok(uuid);
+drop function if exists public.arrival_fresh(uuid);
 
 notify pgrst, 'reload schema';
