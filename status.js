@@ -204,6 +204,18 @@
    var weak=!done&&(s==='coming'||s==='arrived'||s==='started')&&+x.drv_seen_s>75;
    if(weak&&!wk){wk=document.createElement('div');wk.id='ylWeak';wk.setAttribute('role','status');wk.style.cssText='margin:6px auto 0;padding:6px 10px;border-radius:10px;background:#FFF4DB;color:#7a5200;font-size:13px;font-weight:600;text-align:center;max-width:340px';wk.textContent='📶 نت الكابتن ضعيف هلأ، الرحلة مكمّلة عادي';var m=document.getElementById('msg');m.parentNode.insertBefore(wk,m.nextSibling);}
    if(wk)wk.style.display=weak?'block':'none';
+   // الكابتن اختفى بنص الرحلة (ما في موقع منه 20 دقيقة): الزبون بيقدر يسكّر الرحلة بالسعر المقدّر
+   var stl=document.getElementById('ylStale'),stale=!done&&s==='started'&&+x.drv_seen_s>2700;
+   if(stale&&!stl){stl=document.createElement('button');stl.id='ylStale';stl.type='button';stl.className='yl-bt g';stl.style.cssText='display:block;margin:8px auto 0;width:auto;padding:8px 14px;font-size:14px';
+    stl.textContent='الكابتن ما عاد ظاهر من 45 دقيقة؟ سكّر الرحلة';
+    stl.onclick=async function(){
+     if(!(await (window.ylAsk?ylAsk('إذا وصلت ونت الكابتن مقطوع، فيك تسكّر الرحلة هلأ بالسعر المقدّر. الإدارة رح تراجعها.','سكّر الرحلة','رجوع'):Promise.resolve(confirm('سكّر الرحلة؟')))))return;
+     stl.disabled=true;var r=await sb.rpc('customer_close_stale_trip');stl.disabled=false;
+     if(r.error){if(window.toast)toast(/trip_not_stale/.test(r.error.message)?'الكابتن رجع ظهر، الرحلة لسا شغّالة':'ما زبط، جرّب كمان مرة');return}
+     if(window.toast)toast('انسكّرت الرحلة ✅ المبلغ: '+Math.round(+r.data||0)+' ل.س');if(window.ylTick)ylTick();
+    };
+    var anc=document.getElementById('ylWeak');if(anc&&anc.parentNode)anc.parentNode.insertBefore(stl,anc.nextSibling);else stl=null;}
+   if(stl)stl.style.display=stale?'block':'none';
    document.body.classList.toggle('ride-on',!done);
    if(done){clearInterval(timerH);if(selfCancel||s==='finished')closeCx();}
    else if(s!=='pending'||s!==lastStatus){
@@ -229,9 +241,11 @@
  }
  window.ylTick=tick;
  // تحديث فوري لما الكابتن يقبل أو يغيّر الحالة (الرسالة بس بتقول "حدّث")
- var live=sb.channel('yl-live'),lastLive=0,liveT=null;
- live.on('broadcast',{event:'ride'},function(){if(!window.activeRide||liveT)return;var n=Date.now(),go=function(){lastLive=Date.now();liveT=null;tick()};if(n-lastLive<2000){liveT=setTimeout(go,2000-(n-lastLive));return}go()}).subscribe(); // حد أقصى تحديث كل ثانيتين
- window.ylPing=function(ev){try{live.send({type:'broadcast',event:ev,payload:{}})}catch(e){}};
+ var lastLive=0,liveT=null;
+ (async function(){var u=(await sb.auth.getUser()).data.user;if(!u)return;
+  sb.channel('u:'+u.id,{config:{private:true}}).on('broadcast',{event:'ride'},function(){if(!window.activeRide||liveT)return;var n=Date.now(),go=function(){lastLive=Date.now();liveT=null;tick()};if(n-lastLive<2000){liveT=setTimeout(go,2000-(n-lastLive));return}go()}).subscribe();
+ })();
+ window.ylPing=function(){};
  // كل 4 ثواني وقت في طلب أو رحلة (حتى بالخلفية مشان الإشعارات)، وبدونها كل 12 ثانية، وبالخلفية بدون رحلة ما منسأل
  var lastTick=0,fastUntil=0,_t=tick,retryT=null;tick=function(){if(busy){if(!retryT)retryT=setTimeout(function(){retryT=null;tick()},600);return}lastTick=Date.now();return _t()}; // محاولة إعادة وحدة بس (ما بتتراكم)
  // بعد طلب جديد (أو تغيير): منسأل بسرعة دقيقة كاملة حتى لو السيرفر لسا ما بيّن الطلب

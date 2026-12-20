@@ -49,7 +49,7 @@ window.normSyPhone = function (v) {
       // الزر بيتعطّل وقت الدخول، وغلط النت ما بيطلع "كلمة السر غلط"
       var go = $('go'), t0 = go.textContent; go.disabled = true; go.textContent = 'جاري الدخول…';
       var r;
-      try { r = await sb.auth.signInWithPassword({ email: $('e').value.trim(), password: $('p').value }); }
+      try { r = await sb.auth.signInWithPassword({ email: $('e').value.trim(), password: $('p').value, options: { captchaToken: (window.ylCaptcha ? await ylCaptcha() : undefined) } }); }
       catch (e) { r = { error: { message: 'network ' + (e && e.message || '') } }; }
       go.disabled = false; go.textContent = t0;
       if (r.error) {
@@ -79,13 +79,14 @@ window.normSyPhone = function (v) {
       msg('جاري الإنشاء...', true);
       var r = await sb.auth.signUp({
         email: em, password: a,
-        options: {
+        options: { captchaToken: (window.ylCaptcha ? await ylCaptcha() : undefined),
           data: { first_name: fn, last_name: ln, name: fn + ' ' + ln, phone: ph },
           emailRedirectTo: location.origin + location.pathname
         }
       });
+      if (r.error && /already registered|already been registered|already exists/i.test(r.error.message)) return sent(em);
       if (r.error) return msg(r.error.message);
-      if (r.data.user && r.data.user.identities && r.data.user.identities.length === 0) return msg('هذا الإيميل مسجّل من قبل، جرّب تسجل دخول');
+      // ما منكشف إذا الإيميل مسجّل قبل (نفس الشاشة دايماً)
       if (r.data.session) { box.style.display = 'none'; return; }
       sent(em);
     };
@@ -94,7 +95,7 @@ window.normSyPhone = function (v) {
 
   function sent(em) {
     view('أدخل رمز التأكيد 📩',
-      '<p style="text-align:center;line-height:1.8">بعتنا رمز التأكيد على<br><b>' + em + '</b><br><small>إذا ما وصل شوف مجلد Spam</small></p>'
+      '<p style="text-align:center;line-height:1.8">بعتنا رمز التأكيد على<br><b>' + String(em).replace(/[<>&"]/g, '') + '</b><br><small>إذا ما وصل شوف مجلد Spam. وإذا عندك حساب بهالإيميل من قبل ما رح يوصلك رمز: ارجع وادخل أو استعمل "نسيت كلمة السر"</small></p>'
       + inp('otp', 'الرمز', 'text')
       + '<button class="p" id="go">تأكيد</button>'
       + '<button id="resend">إعادة إرسال الرمز</button>'
@@ -129,7 +130,7 @@ window.normSyPhone = function (v) {
       var em = $('e').value.trim();
       if (!em) return msg('اكتب الإيميل');
       msg('جاري الإرسال...', true);
-      var r = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname });
+      var r = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname, captchaToken: (window.ylCaptcha ? await ylCaptcha() : undefined) });
       if (r.error) return msg(r.error.message);
       view('تأكد من إيميلك 📧',
         '<p style="text-align:center;line-height:1.8">إذا الإيميل مسجّل بعتنا رابط على<br><b>' + em + '</b><br>اضغطه وحط كلمة السر الجديدة.<br><small>إذا ما وصل شوف مجلد Spam</small></p>'
@@ -148,6 +149,13 @@ window.normSyPhone = function (v) {
       if (a.length < 8) return msg('كلمة السر لازم 8 أحرف على الأقل');
       if (a !== b) return msg('كلمتا السر غير متطابقتين');
       var r = await sb.auth.updateUser({ password: a });
+      // إذا السيرفر طلب تأكيد الهوية (تغيير كلمة السر الآمن): منبعت رمز على الإيميل ومنطلبه
+      if (r.error && /reauthenticat|nonce/i.test(r.error.message || '')) {
+        await sb.auth.reauthenticate();
+        var code = window.ylPrompt ? await ylPrompt('بعتنالك رمز على إيميلك لتأكيد تغيير كلمة السر. اكتبه هون:') : null;
+        if (!code) return msg('ما تغيّرت كلمة السر');
+        r = await sb.auth.updateUser({ password: a, nonce: String(code).trim() });
+      }
       if (r.error) return msg(r.error.message);
       recovering = false;
       box.style.display = 'none';
