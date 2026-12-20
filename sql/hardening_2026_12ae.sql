@@ -81,20 +81,30 @@ create or replace function public.customer_close_stale_trip()
  security definer
  set search_path to 'public'
 as $function$
-declare v_trip uuid; v_order uuid; v_km numeric; v_price numeric;
+declare v_trip uuid; v_order uuid; v_km numeric; v_price numeric; v_est numeric; v_started timestamptz; v_cap uuid;
 begin
-  select t.id, t.order_id, t.meter_km into v_trip, v_order, v_km
+  -- الكابتن ما بيبعت موقع لما يكون بالخرايط (TRIPS.updated_at ما بيتحدّث مع update_my_location).
+  -- فمنعتبر الرحلة علقانة إذا الكابتن ما بعت موقع وt.updated_at قدامى أكتر من 45 دقيقة.
+  select t.id, t.order_id, t.meter_km, o.est_price, t.started_at, d.auth_id into v_trip, v_order, v_km, v_est, v_started, v_cap
   from trips t join orders o on o.id = t.order_id join drivers d on d.id = t.driver_id
   where o.customer_id = my_customer_id() and t.status = 'started'
-    and coalesce(d.loc_updated_at, t.started_at, t.updated_at) < now() - interval '20 minutes'
-    and t.updated_at < now() - interval '20 minutes'
+    and coalesce(d.loc_updated_at, t.started_at, t.updated_at) < now() - interval '45 minutes'
+    and t.updated_at < now() - interval '45 minutes'
   order by t.updated_at desc limit 1
   for update of t;
   if v_trip is null then raise exception 'trip_not_stale'; end if;
   update trips set status = 'finished', updated_at = now(), wait_seconds = 0, wait_fee = 0, km_flag = true where id = v_trip;
-  update orders set price = final_price(coalesce(est_price, price), coalesce(v_km, 0)) where id = v_order returning price into v_price;
+  -- السعر: إذا رحلة عداد (est_price null) الأكبر بين العداد وتقدير على 25 كم/س من البداية؛ غير هيك متل العادة
+  if v_est is null then
+    update orders set price = final_price(null, greatest(coalesce(v_km, 0),
+           extract(epoch from now() - coalesce(v_started, now())) / 3600.0 * 25)) where id = v_order returning price into v_price;
+  else
+    update orders set price = final_price(coalesce(est_price, price), coalesce(v_km, 0)) where id = v_order returning price into v_price;
+  end if;
   update orders set discount = case when promo_code is null then 0 else promo_calc(promo_code, v_price) end where id = v_order
   returning v_price - discount into v_price;
+  -- تنبيه للكابتن (إذا realtime شغّال)
+  begin perform realtime.send(jsonb_build_object('reason', 'customer_closed'), 'ride', 'u:' || v_cap, true); exception when others then null; end;
   return v_price;
 end $function$;
 revoke all on function public.customer_close_stale_trip() from public, anon;

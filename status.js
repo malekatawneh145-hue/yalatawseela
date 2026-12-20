@@ -205,9 +205,9 @@
    if(weak&&!wk){wk=document.createElement('div');wk.id='ylWeak';wk.setAttribute('role','status');wk.style.cssText='margin:6px auto 0;padding:6px 10px;border-radius:10px;background:#FFF4DB;color:#7a5200;font-size:13px;font-weight:600;text-align:center;max-width:340px';wk.textContent='📶 نت الكابتن ضعيف هلأ، الرحلة مكمّلة عادي';var m=document.getElementById('msg');m.parentNode.insertBefore(wk,m.nextSibling);}
    if(wk)wk.style.display=weak?'block':'none';
    // الكابتن اختفى بنص الرحلة (ما في موقع منه 20 دقيقة): الزبون بيقدر يسكّر الرحلة بالسعر المقدّر
-   var stl=document.getElementById('ylStale'),stale=!done&&s==='started'&&+x.drv_seen_s>1200;
+   var stl=document.getElementById('ylStale'),stale=!done&&s==='started'&&+x.drv_seen_s>2700;
    if(stale&&!stl){stl=document.createElement('button');stl.id='ylStale';stl.type='button';stl.className='yl-bt g';stl.style.cssText='display:block;margin:8px auto 0;width:auto;padding:8px 14px;font-size:14px';
-    stl.textContent='الكابتن ما عاد ظاهر من 20 دقيقة؟ سكّر الرحلة';
+    stl.textContent='الكابتن ما عاد ظاهر من 45 دقيقة؟ سكّر الرحلة';
     stl.onclick=async function(){
      if(!(await (window.ylAsk?ylAsk('إذا وصلت ونت الكابتن مقطوع، فيك تسكّر الرحلة هلأ بالسعر المقدّر. الإدارة رح تراجعها.','سكّر الرحلة','رجوع'):Promise.resolve(confirm('سكّر الرحلة؟')))))return;
      stl.disabled=true;var r=await sb.rpc('customer_close_stale_trip');stl.disabled=false;
