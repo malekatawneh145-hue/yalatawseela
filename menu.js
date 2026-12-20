@@ -153,7 +153,7 @@
       var top = el('div'); top.style.cssText = 'display:flex;justify-content:space-between;gap:8px;font-weight:800';
       var pr = el('span', null, t.price == null ? '-' : Math.round(t.price) + ' ل.س'); pr.style.color = 'var(--brand)';
       top.append(el('span', null, t.dest_name || 'بدون وجهة'), pr);
-      var m = el('div', null, new Date(t.at).toLocaleString((window.ylLang === 'en' ? 'en-GB' : 'ar-SY-u-nu-latn'), { dateStyle: 'short', timeStyle: 'short' }) + ' · ' + (stx[t.status] || t.status) + (t.captain ? ' · الكابتن ' + t.captain : ''));
+      var m = el('div', null, new Date(t.at).toLocaleString((window.ylLang === 'en' ? 'en-GB' : 'ar-SY-u-nu-latn'), { dateStyle: 'short', timeStyle: 'short' }) + ' · ' + (stx[t.status] || t.status) + (t.captain ? ' · الكابتن ' + String(t.captain).replace(/^\s*(ال)?كابتن\s*/, '') : ''));
       m.style.cssText = 'color:var(--muted);font-size:14px';
       c.append(top, m); l.appendChild(c);
       if (t.status === 'finished') { c.style.cursor = 'pointer'; c.setAttribute('role', 'button'); c.setAttribute('aria-label', 'فاتورة الرحلة لـ ' + (t.dest_name || 'بدون وجهة')); c.onclick = function () { receipt(t); }; }
