@@ -17,7 +17,7 @@
     if (seen[msg]) return; seen[msg] = 1;
     if (q.length >= 10) return;
     q.push({ p_app: APP, p_msg: msg, p_src: src ? String(src).replace(location.origin, '') : null, p_line: line || null,
-      p_stack: stack ? String(stack).slice(0, 2000) : null, p_url: location.pathname + location.search, p_ua: navigator.userAgent });
+      p_stack: stack ? String(stack).slice(0, 2000) : null, p_url: location.pathname, p_ua: navigator.userAgent });
     if (!timer) timer = setTimeout(flush, 2000);
   }
   window.addEventListener('error', function (e) {
