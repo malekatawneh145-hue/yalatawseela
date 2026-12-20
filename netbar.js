@@ -47,7 +47,7 @@ window.fmtMin = function (m, short) {
     if (window.capOnline) return true;
     return false;
   }
-  var mine = null, pending = false, timer = null;
+  var mine = null, pending = false;
   function doReload() {
     try { sessionStorage.setItem('yl_upd_at', Date.now()); } catch (e) {}
     fetch(location.pathname, { cache: 'reload' }).catch(function () {}).then(function () { location.reload(); });
@@ -65,11 +65,8 @@ window.fmtMin = function (m, short) {
   }
   function tryUpdate() {
     if (!pending) return;
-    if (!unsafe() && document.hidden) return doReload(); // الصفحة بالخلفية: فرصة ذهبية
-    if (!unsafe() && document.visibilityState === 'visible') {
-      // الصفحة ظاهرة وآمنة: منستنى ثانيتين (الزبون ممكن يبدأ يكتب) وبعدين منحدّث
-      clearTimeout(timer); timer = setTimeout(function () { if (!unsafe()) doReload(); }, 2500);
-    }
+    // بس لما التطبيق يروح عالخلفية وما في رحلة ولا كابتن متصل، أو بأول فتحة جاية (الـ SW بيحمّل الجديد)
+    if (document.hidden && !unsafe()) doReload();
   }
   setTimeout(check, 60000);
   setInterval(check, 600000);
