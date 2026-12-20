@@ -121,6 +121,7 @@
     pf.body.querySelector('#pfE').value = (window._ylUser && window._ylUser.email) || '';
     pf.body.querySelector('#pfErr').textContent = '';
     pf.open();
+    sb.rpc('my_phone_locked').then(function (r) { var i = pf.body.querySelector('#pfP'); i.disabled = !!r.data; i.title = r.data ? 'رقمك مربوط برحلاتك وما بيتغيّر. لتغييره احكي مع الدعم' : ''; var e = pf.body.querySelector('#pfErr'); if (r.data && !e.textContent) e.textContent = 'رقم الموبايل ما بيتغيّر بعد أول رحلة. لتغييره احكي مع الدعم'; });
   }
   pf.body.querySelector('#pfSave').onclick = async function () {
     var f = pf.body.querySelector('#pfF').value.trim(), l = pf.body.querySelector('#pfL').value.trim();
@@ -152,7 +153,7 @@
       var top = el('div'); top.style.cssText = 'display:flex;justify-content:space-between;gap:8px;font-weight:800';
       var pr = el('span', null, t.price == null ? '-' : Math.round(t.price) + ' ل.س'); pr.style.color = 'var(--brand)';
       top.append(el('span', null, t.dest_name || 'بدون وجهة'), pr);
-      var m = el('div', null, new Date(t.at).toLocaleString('ar-SY') + ' · ' + (stx[t.status] || t.status) + (t.captain ? ' · الكابتن ' + t.captain : ''));
+      var m = el('div', null, new Date(t.at).toLocaleString((window.ylLang === 'en' ? 'en-GB' : 'ar-SY-u-nu-latn'), { dateStyle: 'short', timeStyle: 'short' }) + ' · ' + (stx[t.status] || t.status) + (t.captain ? ' · الكابتن ' + t.captain : ''));
       m.style.cssText = 'color:var(--muted);font-size:14px';
       c.append(top, m); l.appendChild(c);
       if (t.status === 'finished') { c.style.cursor = 'pointer'; c.setAttribute('role', 'button'); c.setAttribute('aria-label', 'فاتورة الرحلة لـ ' + (t.dest_name || 'بدون وجهة')); c.onclick = function () { receipt(t); }; }
@@ -166,7 +167,7 @@
     var s = ylSheet('تفاصيل الرحلة');
     if (t.trip_id && window.showRouteMap) { var mb = el('div'); s.c.appendChild(mb); showRouteMap(mb, t.trip_id, sb); }
     var paid = Math.round((+t.price || 0) - (+t.discount || 0));
-    var rows = [['التاريخ', new Date(t.at).toLocaleString('ar-SY')], ['من', t.pickup_name || 'موقعي'], ['إلى', t.dest_name || 'بدون وجهة'],
+    var rows = [['التاريخ', new Date(t.at).toLocaleString((window.ylLang === 'en' ? 'en-GB' : 'ar-SY-u-nu-latn'), { dateStyle: 'short', timeStyle: 'short' })], ['من', t.pickup_name || 'موقعي'], ['إلى', t.dest_name || 'بدون وجهة'],
       ['المسافة', t.km != null ? (+t.km).toFixed(1) + ' كم' : null], ['الوقت', t.minutes != null ? (window.fmtMin ? fmtMin(t.minutes) : t.minutes + ' دقيقة') : null],
       ['الكابتن', t.captain], ['السيارة', [t.car, t.plate].filter(Boolean).join(' · ') || null],
       ['الأجرة', Math.round(+t.price || 0) + ' ل.س'], ['خصم' + (t.promo_code ? ' (' + t.promo_code + ')' : ''), +t.discount ? '-' + Math.round(t.discount) + ' ل.س' : null],
@@ -284,7 +285,7 @@
     b.appendChild(t);
     var lt = null;
     if (last) { lt = el('label', 'yl-fl'); var cbx = document.createElement('input'); cbx.type = 'checkbox'; cbx.checked = true; cbx.style.cssText = 'width:auto;display:inline;margin-left:8px';
-      lt.append(cbx, document.createTextNode('عن آخر رحلة: ' + (last.dest_name || 'بدون وجهة') + ' · ' + new Date(last.at).toLocaleDateString('ar-SY'))); lt.cb = cbx; b.appendChild(lt); }
+      lt.append(cbx, document.createTextNode('عن آخر رحلة: ' + (last.dest_name || 'بدون وجهة') + ' · ' + new Date(last.at).toLocaleDateString((window.ylLang === 'en' ? 'en-GB' : 'ar-SY-u-nu-latn')))); lt.cb = cbx; b.appendChild(lt); }
     var er = el('div', 'yl-er'), go = el('button', 'yl-bt', 'إرسال'); go.type = 'button';
     b.append(er, go);
     go.onclick = async function () {
@@ -331,7 +332,7 @@
       y.disabled = true;
       var r = await sb.rpc('request_account_deletion', { p_app: 'passenger', p_reason: null });
       if (r.error) { y.disabled = false; if (window.toast) toast('ما زبط، جرّب كمان مرة'); return; }
-      s.close(); await sb.auth.signOut(); alert('انحذف حسابك. شكراً إنك جرّبت يلا توصيله.'); location.reload();
+      s.close(); await sb.auth.signOut(); wipeLocal(); alert('انحذف حسابك. شكراً إنك جرّبت يلا توصيله.'); location.reload();
     };
     s.c.append(t, y, n);
   };
@@ -386,8 +387,10 @@
     + '<a class="yl-bt g" href="terms.html" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box">شروط الاستخدام والخصوصية</a>';
   p.querySelector('#mAbout').onclick = ab.open;
 
+  // خروج أو حذف حساب: منمسح الأماكن المحفوظة من الموبايل (ما تروح لحساب تاني يفوت بعدين)
+  function wipeLocal() { ['yl_saved', 'yl_saved_names', 'yl_recent', 'yl_pn'].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); }
   p.querySelector('#lo').onclick = async function () {
-    await sb.auth.signOut();
+    await sb.auth.signOut(); wipeLocal();
     closeMenu();
     location.reload();
   };

@@ -86,7 +86,7 @@
   if(x.name){
    var dc=el('div','yl-dc'),n=el('div','n');
    var nm=el('b',null,x.name);
-   if(x.rating!=null){var rt=el('small',null,' ⭐ '+x.rating);rt.style.cssText='color:var(--gold);font-weight:800';nm.appendChild(rt);}
+   if(x.rating!=null){var rt=el('small',null,' ⭐ '+x.rating);rt.style.cssText='color:#C98F00;font-weight:800';nm.appendChild(rt);}
    n.append(nm,el('span',null,(x.car||'').trim()||'-'),el('span',null,SUB[x.status]||''));
    dc.append(el('div','yl-av','👤'),n);card.appendChild(dc);
    var ph=String(x.phone||'').replace(/\D/g,'');
@@ -225,9 +225,18 @@
  }
  window.ylTick=tick;
  // تحديث فوري لما الكابتن يقبل أو يغيّر الحالة (الرسالة بس بتقول "حدّث")
- var live=sb.channel('yl-live'),lastLive=0;
- live.on('broadcast',{event:'ride'},function(){var n=Date.now();if(n-lastLive<800||!window.activeRide)return;lastLive=n;tick();}).subscribe();
+ var live=sb.channel('yl-live'),lastLive=0,liveT=null;
+ live.on('broadcast',{event:'ride'},function(){if(!window.activeRide||liveT)return;var n=Date.now(),go=function(){lastLive=Date.now();liveT=null;tick()};if(n-lastLive<2000){liveT=setTimeout(go,2000-(n-lastLive));return}go()}).subscribe(); // حد أقصى تحديث كل ثانيتين
  window.ylPing=function(ev){try{live.send({type:'broadcast',event:ev,payload:{}})}catch(e){}};
- setInterval(tick,4000);
+ // كل 4 ثواني وقت في طلب أو رحلة (حتى بالخلفية مشان الإشعارات)، وبدونها كل 12 ثانية، وبالخلفية بدون رحلة ما منسأل
+ var lastTick=0,fastUntil=0,_t=tick;tick=function(){if(busy){setTimeout(tick,600);return}lastTick=Date.now();return _t()};
+ // بعد طلب جديد (أو تغيير): منسأل بسرعة دقيقة كاملة حتى لو السيرفر لسا ما بيّن الطلب
+ window.ylTick=function(){fastUntil=Date.now()+60000;return tick()};
+ setInterval(function(){
+  if(window.activeRide===true||Date.now()<fastUntil){tick();return}
+  if(document.hidden)return;
+  if(Date.now()-lastTick>=11500)tick();
+ },4000);
+ document.addEventListener('visibilitychange',function(){if(!document.hidden)tick()});
  tick();
 })();

@@ -21,3 +21,13 @@ p=os.path.join(d,'sw.js')
 s=open(p,encoding='utf-8').read()
 s2=re.sub(r"var C='(yl|cap)-v",r"var C='\1-stg-v",s,count=1); assert s2!=s; open(p,'w',encoding='utf-8').write(s2)
 print(repo,'marked')
+# نسخة التجربة على نفس الموقع: تسجيل دخول منفصل عن التطبيق الحقيقي (ما بتشارك الجلسة)
+n=0
+for f in ('supabase.js','admin.js','admin.html'):
+  p=os.path.join(d,f)
+  if not os.path.exists(p): continue
+  s=open(p,encoding='utf-8').read()
+  s2=re.sub(r"'yl-(passenger|captain|admin)-auth'",r"'yl-\1-auth-stg'",s)
+  s2=s2.replace("OLD = 'sb-lwlnavdeagdosnmbjiyr-auth-token'","OLD = 'yl-no-migrate-on-staging'")
+  if s2!=s: n+=1; open(p,'w',encoding='utf-8').write(s2)
+assert n>=1; print(repo,'auth separated',n)
