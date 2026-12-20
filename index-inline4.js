@@ -1,0 +1,2 @@
+// كان سكربت مدمج بـ index.html (انفصل لحتى نشيل unsafe-inline من الـ CSP)
+if(/debug/.test(location.search))window.onerror=function(m,s,l){var d=document.createElement("div");d.style.cssText="position:fixed;top:70px;left:8px;right:8px;z-index:99999;background:#c00;color:#fff;padding:8px;font:12px monospace;direction:ltr";d.textContent=m+" @"+String(s).split("/").pop()+":"+l;document.body.appendChild(d)}
