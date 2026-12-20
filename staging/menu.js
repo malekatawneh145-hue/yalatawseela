@@ -333,7 +333,7 @@
       y.disabled = true;
       var r = await sb.rpc('request_account_deletion', { p_app: 'passenger', p_reason: null });
       if (r.error) { y.disabled = false; if (window.toast) toast('ما زبط، جرّب كمان مرة'); return; }
-      s.close(); await sb.auth.signOut(); wipeLocal(); alert('انحذف حسابك. شكراً إنك جرّبت يلا توصيله.'); location.reload();
+      s.close(); await sb.auth.signOut(); wipeLocal(); await ylMsg('انحذف حسابك. شكراً إنك جرّبت يلا توصيله.'); location.reload();
     };
     s.c.append(t, y, n);
   };
@@ -411,6 +411,7 @@
 })();
 
 (function () {
+  if (window.Back) return; // dialog.js بيعرّفه (مع حارس الخروج من الشاشة الرئيسية)
   var stack = [], skip = 0, byBack = false;
   window.Back = {
     push: function (name, close) {
