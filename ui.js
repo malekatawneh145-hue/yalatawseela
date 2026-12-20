@@ -48,8 +48,9 @@
   };
 
   function calcFare(){
-    var base=140;
-    var minFare=200;
+    var F=window.FARE||{opening_fee:140,min_fare:200,free_km:2,per_km:140};
+    var base=+F.opening_fee;
+    var minFare=+F.min_fare;
     var waitFare=0; // ما في أجرة على الوقت
 
     if(window.noDestination||!window.pickupLatLng||!window.destLatLng){
@@ -61,10 +62,7 @@
     var dLat=(a2-a1)*111, dLng=(o2-o1)*111*Math.cos(a1*Math.PI/180);
     var km=Math.sqrt(dLat*dLat+dLng*dLng);
     var distFare=0;
-    if(km>2){
-      var extraMeters=(km-2)*1000;
-      distFare=(extraMeters/100)*14;
-    }
+    if(km>+F.free_km)distFare=(km-(+F.free_km))*(+F.per_km);
     return Math.max(minFare, Math.round(base+distFare+waitFare));
   }
 
@@ -216,6 +214,25 @@
     b.onclick=function(){s.close();helpShown=false;locateMe(false);};
     s.c.append(p,a,b);
   }
+  // القراءة الأولى للـ GPS ممكن تكون بعيدة كيلو أو أكتر: منضل نحسّنها 20 ثانية، إلا إذا الزبون حرّك الدبوس بإيده
+  function refine(first){
+    if(!navigator.geolocation||refine.w!=null)return;
+    var mine=first,best=1e9;
+    refine.w=navigator.geolocation.watchPosition(function(p){
+      var a=p.coords.accuracy||1e9,cur=window.pickupLatLng;
+      var moved=cur&&mine&&(Math.abs((cur.lat!=null?cur.lat:cur[0])-mine[0])>1e-6||Math.abs((cur.lng!=null?cur.lng:cur[1])-mine[1])>1e-6);
+      if(moved){stop();return}
+      if(a>=best)return;best=a;
+      var ll=[p.coords.latitude,p.coords.longitude];mine=ll;window.setPick(ll);
+      if(me){me.setLatLng(ll);meAcc.setLatLng(ll).setRadius(a)}
+      if(window.map)window.map.setView(ll,window.map.getZoom());
+      if($('msg'))$('msg').textContent=a>100?'موقعك تقريبي (± '+Math.round(a)+' متر). اسحب الخريطة لتحط الدبوس بمكانك بالزبط':'تم تحديد موقعك بدقة ✅';
+      if(a<=50)stop();
+      updatePriceUI();
+    },function(){stop()},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+    var t=setTimeout(stop,20000);
+    function stop(){clearTimeout(t);if(refine.w!=null){navigator.geolocation.clearWatch(refine.w);refine.w=null}}
+  }
   function locateMe(silent){
     if(!navigator.geolocation)return;
     if(!silent&&$('msg'))$('msg').textContent='جاري تحديد موقعك...';
@@ -234,8 +251,10 @@
           me=L.circleMarker(ll,{radius:9,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(window.map);
         }
       }
-      if($('msg'))$('msg').textContent='تم تحديد موقعك الحالي تلقائياً';
+      var acc=Math.round(p.coords.accuracy||0);
+      if($('msg'))$('msg').textContent=acc>100?'موقعك تقريبي (± '+acc+' متر). اسحب الخريطة لتحط الدبوس بمكانك بالزبط':'تم تحديد موقعك الحالي تلقائياً';
       updatePriceUI();
+      if(acc>100)refine(ll);
     },function(err){
       if(!silent&&$('msg'))$('msg').textContent='تعذر تحديد موقعك، تأكد من تفعيل الموقع';
       if(!window.pickupLatLng)locationHelp(err&&err.code===1);
@@ -545,10 +564,9 @@ window.routeFareNow=function(){
 function getBaseSyrianFare(){
   var rf=window.routeFareNow();
   if(rf!=null)return rf;
-  if (typeof calcFare === 'function') {
-    return Number(calcFare()) || 200;
-  }
-  var base = 140, minFare = 200;
+  // الأسعار من إعدادات الإدارة (fare_settings) مش أرقام ثابتة
+  var F = window.FARE || { opening_fee: 140, min_fare: 200, free_km: 2, per_km: 140 };
+  var base = +F.opening_fee, minFare = +F.min_fare;
   var stopSec = Number(window.stoppedSeconds || 0);
   if (!stopSec && window.stoppedMinutes) {
     stopSec = Number(window.stoppedMinutes) * 60;
@@ -562,7 +580,8 @@ function getBaseSyrianFare(){
   var a2 = Array.isArray(p2) ? +p2[0] : +p2.lat, o2 = Array.isArray(p2) ? +p2[1] : +p2.lng;
   var dLat = (a2 - a1) * 111, dLng = (o2 - o1) * 111 * Math.cos(a1 * Math.PI / 180);
   var km = Math.sqrt(dLat * dLat + dLng * dLng);
-  var distFare = km > 2 ? (((km - 2) * 1000) / 100) * 14 : 0;
+  // نفس حساب السيرفر (fare_for_km على المسافة المباشرة) لحتى يطلع خلال ثواني حساب الطريق
+  var distFare = Math.max(0, km - (+F.free_km)) * (+F.per_km);
   return Math.max(minFare, Math.round(base + distFare + waitFare));
 }
 
