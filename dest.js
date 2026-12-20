@@ -207,12 +207,13 @@
     function done(ok){ b.classList.remove('spin'); if(ok&&window.toast)toast('تم تحديث موقعك 📍'); else if(!ok&&window.toast)toast('ما قدرنا نجيب موقعك. تأكد من تفعيل GPS'); }
     if(!navigator.geolocation){done(false);return;}
     navigator.geolocation.getCurrentPosition(function(p){
+      // الزبون خلال الـ15 ثانية ممكن يكون كتب عنوان تاني أو اختار اقتراح. ما نلمس الإحداثيات ولا الدبوس
+      var cur=dpick.value.trim();
+      if(cur&&cur!=='موقعي الحالي'){ done(true); return; }
       var ll=[p.coords.latitude,p.coords.longitude];
       if(window.setPick)window.setPick(ll);
       if(window.map){if(window.map.flyTo)window.map.flyTo(ll,16,{duration:.8});else window.map.setView(ll,16);}
-      // منعبّي "موقعي الحالي" بالخانة (إذا الزبون ما كتب شي بإيدو)
-      var cur=dpick.value.trim();
-      if(!cur||cur==='موقعي الحالي'){ dpick.value='موقعي الحالي'; if(mainPick)mainPick.value='موقعي الحالي'; }
+      dpick.value='موقعي الحالي'; if(mainPick)mainPick.value='موقعي الحالي';
       done(true);
     },function(){ done(false); },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
   };
