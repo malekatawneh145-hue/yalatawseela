@@ -12,6 +12,10 @@
     '#dest .ln{position:absolute;right:23px;top:44px;bottom:44px;border-right:2px dotted #CFC5BF}'+
     '#dest .sep{height:1px;background:var(--line,#eee);margin-right:32px}'+
     '#dest .clr{border:0;background:#EEF2EF;color:#7A706A;width:28px;height:28px;border-radius:50%;font:700 14px Cairo;cursor:pointer;flex:none;display:none}'+
+    '#dest .pin{border:0;background:#0B5D2E;color:#fff;width:34px;height:34px;border-radius:50%;cursor:pointer;flex:none;display:grid;place-items:center;font:700 14px Cairo;transition:transform .15s}'+
+    '#dest .pin:active{transform:scale(.92)}'+
+    '#dest .pin.spin svg{animation:yl-pin-spin 1s linear infinite}'+
+    '@keyframes yl-pin-spin{to{transform:rotate(360deg)}}'+
     '#dest .row input:not(:placeholder-shown)+.clr{display:block}'+
     '#dest .sec{margin:14px 14px 0;background:#fff;border-radius:18px;box-shadow:0 2px 12px rgba(10,40,20,.06);overflow:hidden}'+
     '#dest .ttl{margin:18px 22px 6px;font:800 14px Cairo;color:var(--muted)}'+
@@ -37,7 +41,7 @@
   o.innerHTML=
     '<div class="h"><span id="dback">&#8594;</span><span>وين رايح؟</span></div>'+
     '<div class="box"><span class="ln"></span>'+
-      '<div class="row"><span class="dot"></span><input id="dpick" placeholder="من وين؟"><button type="button" class="clr" id="clearPick" aria-label="مسح">✕</button></div>'+
+      '<div class="row"><span class="dot"></span><input id="dpick" placeholder="من وين؟"><button type="button" class="pin" id="pickPin" aria-label="تحديث موقعي" title="تحديث موقعي"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="4"/></svg></button><button type="button" class="clr" id="clearPick" aria-label="مسح">✕</button></div>'+
       '<div class="sep"></div>'+
       '<div class="row"><span class="sq"></span><input id="dq" placeholder="لوين رايح؟"><button type="button" class="clr" id="clearDest" aria-label="مسح">✕</button></div>'+
     '</div>'+
@@ -79,7 +83,17 @@
     },80);
   }
 
-  window.openDest=function(){showOverlay('dest')};
+  window.openDest=function(){
+    showOverlay('dest');
+    // أول ما تفتح الشاشة: لو ما في موقع ولا الزبون كتب، منطلب GPS تلقائياً (بصمت)
+    var d=document.getElementById('dpick');
+    if(d && !d.value.trim() && !window.pickupLatLng){
+      var b=document.getElementById('pickPin');
+      if(b) b.click();
+    } else if(d && !d.value.trim() && window.pickupLatLng){
+      d.value='موقعي الحالي';
+    }
+  };
   function hideOverlay(){
     o.style.display='none'; window.Back&&Back.pop('dest');
     if(typeof window.hideSuggestions==='function')window.hideSuggestions();
@@ -185,6 +199,23 @@
   document.getElementById('dback').onclick=hideOverlay;
   document.getElementById('cancelMapPinBtn').onclick=stopMapPicker;
 
+  document.getElementById('pickPin').onclick=function(){
+    var b=document.getElementById('pickPin');
+    if(b.classList.contains('spin'))return;
+    b.classList.add('spin');
+    // تحديث الموقع: الزبون كبس الدبوس
+    function done(ok){ b.classList.remove('spin'); if(ok&&window.toast)toast('تم تحديث موقعك 📍'); else if(!ok&&window.toast)toast('ما قدرنا نجيب موقعك. تأكد من تفعيل GPS'); }
+    if(!navigator.geolocation){done(false);return;}
+    navigator.geolocation.getCurrentPosition(function(p){
+      var ll=[p.coords.latitude,p.coords.longitude];
+      if(window.setPick)window.setPick(ll);
+      if(window.map){if(window.map.flyTo)window.map.flyTo(ll,16,{duration:.8});else window.map.setView(ll,16);}
+      // منعبّي "موقعي الحالي" بالخانة (إذا الزبون ما كتب شي بإيدو)
+      var cur=dpick.value.trim();
+      if(!cur||cur==='موقعي الحالي'){ dpick.value='موقعي الحالي'; if(mainPick)mainPick.value='موقعي الحالي'; }
+      done(true);
+    },function(){ done(false); },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+  };
   document.getElementById('clearPick').onclick=function(){
     dpick.value='';
     if(mainPick)mainPick.value='';
