@@ -11,7 +11,8 @@
     flag: ic('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'),
     block: ic('<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>'),
     gear: ic('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'),
-    out: ic('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h10"/>')
+    out: ic('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h10"/>'),
+    wallet: ic('<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12.5h2.5"/><path d="M3 10h18"/>')
   };
   var css = '#mb{position:fixed;top:12px;left:12px;z-index:9000;border:none;cursor:pointer;display:none}'
     + '#mp{position:fixed;inset:0;z-index:9001;background:rgba(31,26,23,.45);display:none;direction:rtl;font-family:Cairo,sans-serif}'
@@ -52,6 +53,7 @@
     + '<div class="hd"><div class="av" id="mav">👤</div><div class="nm" id="mn"></div><div class="ph" id="mph"></div><span class="ed" id="med">تعديل الملف ✎</span></div>'
     + '<div class="ls">'
     + row('mProfile', I.user, 'الملف الشخصي')
+    + row('mWallet', I.wallet, 'محفظتي')
     + row('mTrips', I.trips, 'رحلاتي')
     + row('mPlaces', I.place, 'أماكني المحفوظة')
     + row('mInvite', I.gift, 'ادعُ أصحابك')
@@ -136,6 +138,54 @@
     if (window.toast) toast('انحفظت معلوماتك ✅');
     pf.close();
   };
+  p.querySelector('#mWallet').onclick = function () { openWallet(); };
+
+  // محفظة الزبون: الرصيد الحالي + إدخال كود + آخر الحركات
+  var wsh = window.ylSheet ? ylSheet('محفظتي') : null;
+  async function openWallet() {
+    if (!wsh) return;
+    wsh.open();
+    wsh.body.innerHTML = '<div class="yl-cd" style="text-align:center"><div class="mut">الرصيد الحالي</div><div id="wBal" style="font:800 42px Cairo,sans-serif;color:var(--brand);margin:6px 0">—</div>'
+      + '<div class="mut" style="font-size:12px">بالليرة السورية الجديدة</div></div>'
+      + '<div class="yl-cd"><label class="yl-fl">عندك كود من الإدارة؟<input id="wCode" dir="ltr" style="text-transform:uppercase" placeholder="اكتب الكود"></label>'
+      + '<button type="button" class="yl-bt" id="wGo">فعّل الكود</button><div class="yl-er" id="wErr"></div></div>'
+      + '<div class="yl-cd"><b>آخر الحركات</b><div id="wList" style="margin-top:8px"></div></div>';
+    async function load() {
+      var r = await sb.rpc('my_customer_wallet');
+      if (r.error) { wsh.body.querySelector('#wBal').textContent = '—'; return; }
+      var d = r.data || {};
+      wsh.body.querySelector('#wBal').textContent = Math.round(+d.balance || 0).toLocaleString('en');
+      var tl = { topup: 'دفعة كاش', promo: 'كود 🎁', adjust: 'تصحيح', use: 'دفع رحلة' };
+      wsh.body.querySelector('#wList').innerHTML = (d.transactions || []).map(function (t) {
+        var when = new Date(t.created_at).toLocaleDateString((window.ylLang === 'en' ? 'en-GB' : 'ar-SY-u-nu-latn'));
+        var amt = Math.round(+t.amount || 0);
+        return '<div class="yl-rc" style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee"><span>' + (tl[t.type] || t.type) + (t.note ? ' <small class="mut">· ' + t.note + '</small>' : '') + '<div class="mut">' + when + '</div></span><b style="color:' + (amt < 0 ? '#b91c1c' : 'var(--brand)') + '">' + (amt > 0 ? '+' : '') + amt.toLocaleString('en') + '</b></div>';
+      }).join('') || '<div class="mut">ما في حركات لسا</div>';
+    }
+    load();
+    wsh.body.querySelector('#wGo').onclick = async function () {
+      var c = wsh.body.querySelector('#wCode').value.trim();
+      var er = wsh.body.querySelector('#wErr'); er.textContent = '';
+      if (!c) { er.textContent = 'اكتب الكود أول'; return; }
+      this.disabled = true;
+      var r = await sb.rpc('redeem_customer_balance_code', { p_code: c });
+      this.disabled = false;
+      var d = r.data || {};
+      if (r.error || !d.ok) {
+        var e = (d.reason || (r.error && r.error.message) || '');
+        er.textContent = /already_used/.test(e) ? 'استعملت هالكود قبل' :
+                         /used_up/.test(e) ? 'هالكود خلص، ما عاد يشتغل' :
+                         /too_many/.test(e) ? 'جرّبت أكواد كتير، استنى ساعة وجرّب' :
+                         /not_customer/.test(e) ? 'سجّل دخول أول' :
+                         'الكود مش صحيح أو انتهى';
+        return;
+      }
+      wsh.body.querySelector('#wCode').value = '';
+      if (window.toast) toast('تم ✅ انضاف ' + Math.round(+d.amount || 0).toLocaleString('en') + ' لمحفظتك');
+      load();
+    };
+  }
+
   p.querySelector('#mProfile').onclick = openProfile;
   p.querySelector('#med').onclick = openProfile;
 
