@@ -132,3 +132,8 @@ begin
 end $function$;
 
 notify pgrst, 'reload schema';
+
+-- ============ تصليح طارئ (16:20): حذف النسخة القديمة من final_price ============
+-- `create or replace` ما استبدلها لأن عدد الباراميترات مختلف (2 vs 3)
+-- فصار `function final_price(numeric, numeric) is not unique` لما auto_maintenance ينادي
+drop function if exists public.final_price(numeric, numeric);
