@@ -31,6 +31,11 @@ jobs:
         working-directory: mobile
         run: |
           npx cap add android || true
+          # إشعارات Firebase: بس إذا الملف موجود. YallaPush بتخلّي push.js يعرف إنه هالنسخة جاهزة (بدونها طلب الرمز بيسكّر التطبيق)
+          if [ -f google-services.json ]; then
+            cp google-services.json android/app/
+            node -e "const f='capacitor.config.json',c=JSON.parse(require('fs').readFileSync(f));c.android.appendUserAgent='YallaPush';require('fs').writeFileSync(f,JSON.stringify(c))"
+          fi
           npx cap sync android
 
       - name: Apply icon + name + permissions
