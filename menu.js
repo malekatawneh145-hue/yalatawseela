@@ -114,6 +114,11 @@
     + '<label class="yl-fl">رقم الموبايل<input id="pfP" type="tel" inputmode="tel" dir="ltr" placeholder="09XXXXXXXX"></label>'
     + '<label class="yl-fl">الإيميل<input id="pfE" disabled dir="ltr"></label>'
     + '<div class="yl-er" id="pfErr"></div><button type="button" class="yl-bt" id="pfSave">حفظ</button>'
+    + '<div style="margin-top:22px;padding-top:14px;border-top:1px solid var(--line)"><b style="font:800 16px Cairo,sans-serif">تغيير كلمة السر</b>'
+    + '<label class="yl-fl">كلمة السر القديمة<input id="pfPwOld" type="password" autocomplete="current-password" dir="ltr"></label>'
+    + '<label class="yl-fl">كلمة السر الجديدة (8 أحرف على الأقل)<input id="pfPwNew" type="password" autocomplete="new-password" dir="ltr"></label>'
+    + '<label class="yl-fl">تأكيد كلمة السر الجديدة<input id="pfPwNew2" type="password" autocomplete="new-password" dir="ltr"></label>'
+    + '<div class="yl-er" id="pfPwErr"></div><button type="button" class="yl-bt" id="pfPwSave">تغيير كلمة السر</button></div>'
     + '<button type="button" id="pfDel" style="display:block;margin:28px auto 0;border:0;background:none;color:#b91c1c;font:700 14px Cairo,sans-serif;text-decoration:underline;cursor:pointer">حذف حسابي</button>';
   function openProfile() {
     var m = meta(), nm = (m.name || '').split(' ');
@@ -125,6 +130,32 @@
     pf.open();
     sb.rpc('my_phone_locked').then(function (r) { var i = pf.body.querySelector('#pfP'); i.disabled = !!r.data; i.title = r.data ? 'رقمك مربوط برحلاتك وما بيتغيّر. لتغييره احكي مع الدعم' : ''; var e = pf.body.querySelector('#pfErr'); if (r.data && !e.textContent) e.textContent = 'رقم الموبايل ما بيتغيّر بعد أول رحلة. لتغييره احكي مع الدعم'; });
   }
+  pf.body.querySelector('#pfPwSave').onclick = async function () {
+    var er = pf.body.querySelector('#pfPwErr'); er.textContent = '';
+    var oldP = pf.body.querySelector('#pfPwOld').value, newP = pf.body.querySelector('#pfPwNew').value, newP2 = pf.body.querySelector('#pfPwNew2').value;
+    if (!oldP) { er.textContent = 'اكتب كلمة السر القديمة'; return; }
+    if (newP.length < 8) { er.textContent = 'كلمة السر الجديدة لازم 8 أحرف على الأقل'; return; }
+    if (newP !== newP2) { er.textContent = 'كلمتا السر غير متطابقتين'; return; }
+    if (newP === oldP) { er.textContent = 'كلمة السر الجديدة لازم تكون غير القديمة'; return; }
+    var em = (window._ylUser && window._ylUser.email) || pf.body.querySelector('#pfE').value;
+    var btn = this; btn.disabled = true; btn.textContent = 'عم يتغيّر…';
+    try {
+      var chk = await sb.auth.signInWithPassword({ email: em, password: oldP });
+      if (chk.error) throw new Error('old_wrong');
+      var up = await sb.auth.updateUser({ password: newP });
+      if (up.error && /reauthenticat|nonce/i.test(up.error.message || '')) {
+        await sb.auth.reauthenticate();
+        var code = window.ylPrompt ? await ylPrompt('بعتنالك رمز على إيميلك لتأكيد تغيير كلمة السر. اكتبه هون:') : null;
+        if (!code) throw new Error('no_code');
+        up = await sb.auth.updateUser({ password: newP, nonce: String(code).trim() });
+      }
+      if (up.error) throw up.error;
+      pf.body.querySelector('#pfPwOld').value = pf.body.querySelector('#pfPwNew').value = pf.body.querySelector('#pfPwNew2').value = '';
+      if (window.toast) toast('تم تغيير كلمة السر ✅');
+    } catch (e) {
+      er.textContent = e.message === 'old_wrong' ? 'كلمة السر القديمة غلط' : e.message === 'no_code' ? 'ما انتغيّرت' : 'ما قدرنا نغيّر كلمة السر، جرّب كمان مرة';
+    } finally { btn.disabled = false; btn.textContent = 'تغيير كلمة السر'; }
+  };
   pf.body.querySelector('#pfSave').onclick = async function () {
     var f = pf.body.querySelector('#pfF').value.trim(), l = pf.body.querySelector('#pfL').value.trim();
     var ph = window.normSyPhone ? normSyPhone(pf.body.querySelector('#pfP').value) : pf.body.querySelector('#pfP').value.trim();
