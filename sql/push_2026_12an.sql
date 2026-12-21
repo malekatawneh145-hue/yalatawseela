@@ -135,6 +135,7 @@ begin
     v_body := 'من ' || coalesce(o.pickup_name, '-') || case when o.dest_lat is null then ' · بدون وجهة (بالعداد)' else ' لـ ' || coalesce(o.dest_name, '-') || coalesce(' · ' || o.price::int, '') end;
     select array_agg(d.auth_id) into v_to from drivers d
     where d.approval = 'approved' and d.cur_lat is not null
+      and wallet_ok(d.auth_id) -- رصيده خلص: ما بيوصله طلبات (sql/wallet_stop_2026_12ao.sql)
       and d.loc_updated_at > now() - interval '3 hours' -- شاشته مطفية بس لسا بالشغل (duty)
       and km_between(d.cur_lat, d.cur_lng, o.pickup_lat, o.pickup_lng) <= least(coalesce(d.max_radius_km, 10), v_rad)
       and not exists (select 1 from trips x where x.driver_id = d.id and x.status in ('coming', 'arrived', 'started'))

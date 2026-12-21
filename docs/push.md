@@ -9,7 +9,7 @@
 ## التفعيل بالترتيب
 1. مفاتيح VAPID جديدة (مرة وحدة. إذا تغيّروا، كل موبايل بيرجع يتسجّل لما يفتح التطبيق). المفتاح الخاص والسر ما بينحطوا بالريبو أبداً.
 2. نشر الدالة `push` مع `verify_jwt=false` (هي بتفحص لحالها)، وأسرارها: `VAPID_PUBLIC`, `VAPID_PRIVATE`, `PUSH_HOOK_SECRET`.
-3. تطبيق ملف الـ SQL، وبعده:
+3. تطبيق `sql/wallet_stop_2026_12ao.sql` أول (إذا مش مطبّق)، وبعده ملف الـ SQL تبع الإشعارات، وبعدهم:
    - `select vault.create_secret('<نفس PUSH_HOOK_SECRET>', 'push_hook_secret');`
    - `insert into app_config(key, value) values ('push_public_key', '<VAPID_PUBLIC>');`
 4. نشر التطبيقين واللوحة، وتجربة "لشخص واحد" قبل أي إرسال للكل.
