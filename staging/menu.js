@@ -252,7 +252,10 @@
     if (r.error || !r.data) { b.appendChild(el('div', 'yl-cd', 'لازم تطلب رحلة وحدة على الأقل لتاخد كود دعوة.')); return; }
     var d = r.data, pct = d.percent || 20;
     var top = el('div', 'yl-cd'); top.style.textAlign = 'center';
-    top.append(el('div', null, 'ابعت كودك لأصحابك. صاحبك بياخد خصم ' + pct + '% على أول رحلة، وإنت بتاخد خصم ' + pct + '% لما يخلّص رحلته الأولى.'));
+    // النص من إعدادات الإدارة
+    var txt = 'ابعت كودك لأصحابك. صاحبك بياخد خصم على أول رحلة، وإنت بتاخد خصم لما يخلّص رحلته الأولى.';
+    try { var cfg = await sb.from('app_config').select('value').eq('key', 'invite_reward_text').maybeSingle(); if (cfg.data && cfg.data.value) txt = cfg.data.value; } catch (e) {}
+    top.append(el('div', null, txt));
     var code = el('div', null, d.code); code.style.cssText = 'font:800 30px Cairo,sans-serif;letter-spacing:4px;color:var(--brand);margin:10px 0;direction:ltr';
     var sh = el('button', 'yl-bt', 'شارك كودي'); sh.type = 'button';
     sh.onclick = function () {
