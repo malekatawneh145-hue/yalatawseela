@@ -178,8 +178,8 @@
    else{var mk=carMark;cancelAnimationFrame(mk._a);(function step(now){if(carMark!==mk)return;var k=Math.min(1,(now-t0)/dur);mk.setLatLng([f.lat+(ll[0]-f.lat)*k,f.lng+(ll[1]-f.lng)*k]);if(k<1)mk._a=requestAnimationFrame(step)})(t0)}
   }
   else{carMark=L.marker(ll,{icon:carIcon(),interactive:false}).addTo(map);
-   var b=[ll];if(window.pickupLatLng)b.push(window.pickupLatLng);
-   if(b.length>1)map.fitBounds(b,{padding:[80,80],maxZoom:16});}
+   var b=[ll];if(window.pickupLatLng)b.push(window.pickupLatLng);else if(x.pickup_lat!=null&&x.pickup_lng!=null)b.push([+x.pickup_lat,+x.pickup_lng]);
+   if(b.length>1)map.fitBounds(b,{paddingTopLeft:[60,100],paddingBottomRight:[60,Math.min(290,innerHeight*.4)],maxZoom:16});}
  }
 
  var busy=false;
