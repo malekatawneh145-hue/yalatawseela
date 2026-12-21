@@ -28,7 +28,7 @@
   +'#ylRate .skip{width:100%;height:46px;margin-top:6px;border:0;background:none;color:var(--ink);font:800 15px Cairo,sans-serif;cursor:pointer}';
  document.head.appendChild(css);
  function el(t,c,x,p){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;if(p)p.appendChild(e);return e}
- function money(n){return Math.round(Number(n)||0).toLocaleString('en')+' ل.س'}
+ function money(n){return Math.round(Number(n)||0).toLocaleString('en')}
 
  function show(x){
   open=true;

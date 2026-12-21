@@ -72,7 +72,7 @@
     window.tripPrice=fare;
     window.paymentMethod='cash';
     var el=document.getElementById('ylFareVal');
-    if(el)el.textContent=fare+' ل.س';
+    if(el)el.textContent=Number(fare).toLocaleString('en');
   }
 
   window.selectedTier='economy';
@@ -100,9 +100,9 @@
       +'<button type="button" id="tierEco" class="yl-opt">'
       +'  <span class="yl-opt-ic">🚕</span>'
       +'  <span class="yl-opt-tx"><b>اقتصادي</b><small id="ylEta">سيارة لـ 4 ركاب</small></span>'
-      +'  <b class="yl-opt-pr" id="ylFareVal">200 ل.س</b>'
+      +'  <b class="yl-opt-pr" id="ylFareVal">200</b>'
       +'</button>'
-      +'<div class="yl-pay"><span>💵</span><b>الدفع كاش</b><small>للكابتن مباشرة</small></div>';
+      +'<div class="yl-pay"><span>💵</span><b>كاش · تقريبي</b><small>بالليرة السورية الجديدة · للكابتن مباشرة</small></div>';
 
     if(goBtn&&goBtn.parentNode===quick){
       quick.insertBefore(wrap,goBtn);
@@ -478,7 +478,7 @@ setTimeout(function(){
         +'    <span style=\"font-size:18px\">💵</span><span>نقداً</span>'
         +'  </div>'
         +'  <div style=\"display:flex;align-items:center;gap:6px;font:700 14px Cairo,sans-serif;color:#0B5D2E\">'
-        +'    <span>💰</span><span id=\"ylFareVal\">'+(window.tripPrice?Math.round(Number(window.tripPrice)):'200')+' ل.س</span>'
+        +'    <span>💰</span><span id=\"ylFareVal\">'+(window.tripPrice?Math.round(Number(window.tripPrice)).toLocaleString('en'):'200')+'</span>'
         +'  </div>'
         +'</div>';
       if(goBtn&&goBtn.parentNode===quick)quick.insertBefore(wrap,goBtn);
@@ -496,7 +496,7 @@ setTimeout(function(){
         var fv=document.getElementById('ylFareVal');
         var p=(typeof window.tripPrice==='number'&&window.tripPrice>0)?window.tripPrice:200;
         window.tripPrice=p;
-        if(fv)fv.textContent=Math.round(p)+' ل.س';
+        if(fv)fv.textContent=Math.round(p).toLocaleString('en');
       }
       if(bCar)bCar.onclick=function(){pickTier('standard');};
       if(bEco)bEco.onclick=function(){pickTier('economy');};
@@ -607,7 +607,7 @@ function applyTierAndFare(tier){
 
   var fv = document.getElementById('ylFareVal');
   if (fv) {
-    fv.textContent = finalFare + ' ل.س';
+    fv.textContent = Number(finalFare).toLocaleString('en');
   }
   return finalFare;
 }

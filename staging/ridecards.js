@@ -88,7 +88,7 @@
   window.ylChangingDest=false;
   var r=await sb.rpc('change_destination',{p_name:name||'',p_lat:ll[0],p_lng:ll[1],p_price:window.tripPrice||null});
   if(r.error){if(window.toast)toast('ما تغيّرت الوجهة، جرّب كمان مرة');return}
-  if(window.toast)toast('تغيّرت الوجهة ✅ السعر الجديد التقريبي '+Math.round(r.data)+' ل.س');
+  if(window.toast)toast('تغيّرت الوجهة ✅ السعر الجديد التقريبي '+Math.round(r.data).toLocaleString('en'));
   if(window.ylPing)ylPing('ride');
   if(window.ylTick)ylTick();
  };
@@ -149,7 +149,7 @@
    var cell=function(k,v){var d=el('div',null,k);d.appendChild(el('b',null,v));st.appendChild(d)};
    cell('المسافة',dk!=null?dk.toFixed(1)+' كم':'-');
    cell('الوقت',dk!=null?minTxt(Math.max(1,Math.round(dk/22*60))):'-');
-   var pr=x.price!=null?Math.round(+x.price-(+x.discount||0))+' ل.س':'بالعداد';
+   var pr=x.price!=null?Math.round(+x.price-(+x.discount||0)).toLocaleString('en'):'بالعداد';
    cell('السعر',pr);c.appendChild(st);
    var a2=el('div','acts');
    a2.appendChild(act('share','شارك الرحلة',function(){share(x)}));

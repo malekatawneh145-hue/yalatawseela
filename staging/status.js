@@ -49,13 +49,13 @@
   var r2=el('div','r');r2.append(el('i','s'),el('span',null,x.dest_name||'بدون وجهة'));
   var pr=el('div');pr.style.cssText='text-align:left;flex:none';
   var meter=x.price==null&&x.meter_fare!=null,disc=Number(x.discount)||0;
-  pr.append(el('div','pr',x.price!=null?Math.round(Number(x.price)-disc)+' ل.س':meter?Math.round(Number(x.meter_fare)-disc)+' ل.س':'حسب العداد'),el('div','pm',x.price==null?'🚕 عداد · كاش':'💵 كاش · تقريبي'));
+  pr.append(el('div','pr',x.price!=null?Math.round(Number(x.price)-disc).toLocaleString('en'):meter?Math.round(Number(x.meter_fare)-disc).toLocaleString('en'):'حسب العداد'),el('div','pm',x.price==null?'🚕 عداد · كاش':'💵 كاش · تقريبي'));
   var w=el('div');w.style.cssText='display:flex;align-items:center;gap:10px';
   var l=el('div');l.style.cssText='flex:1;min-width:0';l.append(r1,r2);
   w.append(l,pr);b.appendChild(w);
   // العداد لطلبات بدون وجهة (كيلومترات بس)
   if(x.promo_code){
-   var pc=el('div','pm','🎟️ كود '+x.promo_code+(disc?' · وفّرت '+Math.round(disc)+' ل.س':' · الخصم بينحسب آخر الرحلة'));
+   var pc=el('div','pm','🎟️ كود '+x.promo_code+(disc?' · وفّرت '+Math.round(disc).toLocaleString('en'):' · الخصم بينحسب آخر الرحلة'));
    pc.style.cssText='margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:13px;color:#067647';
    b.appendChild(pc);
   }
@@ -212,7 +212,7 @@
      if(!(await (window.ylAsk?ylAsk('إذا وصلت ونت الكابتن مقطوع، فيك تسكّر الرحلة هلأ بالسعر المقدّر. الإدارة رح تراجعها.','سكّر الرحلة','رجوع'):Promise.resolve(confirm('سكّر الرحلة؟')))))return;
      stl.disabled=true;var r=await sb.rpc('customer_close_stale_trip');stl.disabled=false;
      if(r.error){if(window.toast)toast(/trip_not_stale/.test(r.error.message)?'الكابتن رجع ظهر، الرحلة لسا شغّالة':'ما زبط، جرّب كمان مرة');return}
-     if(window.toast)toast('انسكّرت الرحلة ✅ المبلغ: '+Math.round(+r.data||0)+' ل.س');if(window.ylTick)ylTick();
+     if(window.toast)toast('انسكّرت الرحلة ✅ المبلغ: '+Math.round(+r.data||0).toLocaleString('en'));if(window.ylTick)ylTick();
     };
     var anc=document.getElementById('ylWeak');if(anc&&anc.parentNode)anc.parentNode.insertBefore(stl,anc.nextSibling);else stl=null;}
    if(stl)stl.style.display=stale?'block':'none';
