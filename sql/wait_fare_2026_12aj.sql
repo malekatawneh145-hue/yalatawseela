@@ -20,6 +20,20 @@ $function$;
 revoke all on function public.fare_full(numeric, numeric) from public, anon;
 grant execute on function public.fare_full(numeric, numeric) to authenticated;
 
+-- دالة مساعدة: أجرة الوقت لحالها (بلا opening/km)
+create or replace function public.wait_fee_amount(p_minutes numeric)
+ returns numeric
+ language sql
+ stable security definer
+ set search_path to 'public'
+as $function$
+  select round(greatest(0, coalesce(p_minutes, 0) - f.wait_free_minutes) * f.wait_per_minute)::numeric
+  from fare_settings f where f.id = 1
+$function$;
+revoke all on function public.wait_fee_amount(numeric) from public, anon;
+grant execute on function public.wait_fee_amount(numeric) to authenticated;
+
+
 -- ============ final_price يستقبل p_minutes (باراميتر اختياري) ============
 create or replace function public.final_price(p_est numeric, p_km numeric, p_minutes numeric default 0)
  returns numeric
@@ -34,19 +48,6 @@ as $function$
     else least(fare_full(p_km, coalesce(p_minutes, 0)), round(p_est * 1.2) + coalesce(public.wait_fee_amount(p_minutes), 0))
   end
 $function$;
-
--- دالة مساعدة: أجرة الوقت لحالها (بلا opening/km)
-create or replace function public.wait_fee_amount(p_minutes numeric)
- returns numeric
- language sql
- stable security definer
- set search_path to 'public'
-as $function$
-  select round(greatest(0, coalesce(p_minutes, 0) - f.wait_free_minutes) * f.wait_per_minute)::numeric
-  from fare_settings f where f.id = 1
-$function$;
-revoke all on function public.wait_fee_amount(numeric) from public, anon;
-grant execute on function public.wait_fee_amount(numeric) to authenticated;
 
 -- ============ set_trip_status: احسب دقايق الرحلة وطبّقها ============
 create or replace function public.set_trip_status(p_trip uuid, p_status text, p_wait_seconds integer default 0, p_km numeric default null::numeric, p_at timestamp with time zone default null::timestamp with time zone)
