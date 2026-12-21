@@ -23,7 +23,7 @@ var FARE={opening_fee:140,min_fare:200,free_km:2,per_km:140}; function calcFare(
    show(km,km/25*60+3,L.polyline([A,B],{color:'#0B5D2E',weight:4,dashArray:'8 8'}),true);
   });
   function show(km,min,ln,approx){
-   var fare=calcFare(km);window.routeFare={key:key,price:fare};window.tripPrice=fare;window.tripKey=key;var fv=document.getElementById('ylFareVal');if(fv&&window.noDestination!==true)fv.textContent=fare+' ل.س';
+   var fare=calcFare(km);window.routeFare={key:key,price:fare};window.tripPrice=fare;window.tripKey=key;var fv=document.getElementById('ylFareVal');if(fv&&window.noDestination!==true)fv.textContent=fare.toLocaleString('en');
    line=ln.addTo(map);
    map.fitBounds(line.getBounds(),{padding:[60,60]});
    info.textContent='🛣️ '+(approx?'حوالي ':'')+km.toFixed(1)+' كم  ·  ⏱️ '+(window.fmtMin?fmtMin(min):Math.round(min)+' دقيقة');var eta=document.getElementById('ylEta');if(eta)eta.textContent='سيارة لـ 4 ركاب · '+(window.fmtMin?fmtMin(min,1):Math.round(min)+' د');

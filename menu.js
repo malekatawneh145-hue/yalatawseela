@@ -152,7 +152,7 @@
       var c = el('div', 'yl-cd');
       var top = el('div'); top.style.cssText = 'display:flex;justify-content:space-between;gap:8px;font-weight:800';
       // المبلغ اللي دفعه (بعد الخصم)، والرحلة الملغاة بلا سعر
-      var pr = el('span', null, (t.price == null || t.status === 'cancelled') ? '-' : Math.round((+t.price || 0) - (+t.discount || 0)) + ' ل.س'); pr.style.color = 'var(--brand)';
+      var pr = el('span', null, (t.price == null || t.status === 'cancelled') ? '-' : Math.round((+t.price || 0) - (+t.discount || 0)).toLocaleString('en')); pr.style.color = 'var(--brand)';
       top.append(el('span', null, t.dest_name || 'بدون وجهة'), pr);
       var m = el('div', null, new Date(t.at).toLocaleString((window.ylLang === 'en' ? 'en-GB' : 'ar-SY-u-nu-latn'), { dateStyle: 'short', timeStyle: 'short' }) + ' · ' + (stx[t.status] || t.status) + (t.captain ? ' · الكابتن ' + String(t.captain).replace(/^\s*(ال)?كابتن\s*/, '') : ''));
       m.style.cssText = 'color:var(--muted);font-size:14px';
@@ -171,8 +171,8 @@
     var rows = [['التاريخ', new Date(t.at).toLocaleString((window.ylLang === 'en' ? 'en-GB' : 'ar-SY-u-nu-latn'), { dateStyle: 'short', timeStyle: 'short' })], ['من', t.pickup_name || 'موقعي'], ['إلى', t.dest_name || 'بدون وجهة'],
       ['المسافة', t.km != null ? (+t.km).toFixed(1) + ' كم' : null], ['الوقت', t.minutes != null ? (window.fmtMin ? fmtMin(t.minutes) : t.minutes + ' دقيقة') : null],
       ['الكابتن', t.captain], ['السيارة', [t.car, t.plate].filter(Boolean).join(' · ') || null],
-      ['الأجرة', Math.round(+t.price || 0) + ' ل.س'], ['خصم' + (t.promo_code ? ' (' + t.promo_code + ')' : ''), +t.discount ? '-' + Math.round(t.discount) + ' ل.س' : null],
-      ['المدفوع كاش', paid + ' ل.س']].filter(function (r) { return r[1] != null && r[1] !== ''; });
+      ['الأجرة', Math.round(+t.price || 0).toLocaleString('en')], ['خصم' + (t.promo_code ? ' (' + t.promo_code + ')' : ''), +t.discount ? '-' + Math.round(t.discount).toLocaleString('en') : null],
+      ['المدفوع كاش', paid.toLocaleString('en')]].filter(function (r) { return r[1] != null && r[1] !== ''; });
     rows.forEach(function (r, i) {
       var d = el('div'); d.style.cssText = 'display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font:600 15px Cairo,sans-serif' + (i === rows.length - 1 ? ';font-weight:800;color:var(--brand);border:0;font-size:17px' : '');
       var k = el('span', null, r[0]); k.style.color = 'var(--muted)'; var v = el('b', null, r[1]); v.style.textAlign = 'left';
