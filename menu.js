@@ -143,32 +143,34 @@
   // محفظة الزبون: الرصيد الحالي + إدخال كود + آخر الحركات
   async function openWallet() {
     if (!window.ylSheet) return;
-    var wsh = ylSheet('محفظتي');
-    wsh.open();
-    wsh.body.innerHTML = '<div class="yl-cd" style="text-align:center"><div class="mut">الرصيد الحالي</div><div id="wBal" style="font:800 42px Cairo,sans-serif;color:var(--brand);margin:6px 0">—</div>'
+    closeMenu();
+    var sh = ylSheet('محفظتي'), c = sh.c;
+    var box = document.createElement('div');
+    box.innerHTML = '<div class="yl-cd" style="text-align:center"><div class="mut">الرصيد الحالي</div><div id="wBal" style="font:800 42px Cairo,sans-serif;color:var(--brand);margin:6px 0">—</div>'
       + '<div class="mut" style="font-size:12px">بالليرة السورية الجديدة</div></div>'
       + '<div class="yl-cd"><label class="yl-fl">عندك كود من الإدارة؟<input id="wCode" dir="ltr" style="text-transform:uppercase" placeholder="اكتب الكود"></label>'
       + '<button type="button" class="yl-bt" id="wGo">فعّل الكود</button><div class="yl-er" id="wErr"></div></div>'
       + '<div class="yl-cd"><b>آخر الحركات</b><div id="wList" style="margin-top:8px"></div></div>';
+    c.appendChild(box);
     async function load() {
       var r = await sb.rpc('my_customer_wallet');
-      if (r.error) { wsh.body.querySelector('#wBal').textContent = '—'; return; }
+      if (r.error) { box.querySelector('#wBal').textContent = '—'; return; }
       var d = r.data || {};
-      wsh.body.querySelector('#wBal').textContent = Math.round(+d.balance || 0).toLocaleString('en');
+      box.querySelector('#wBal').textContent = Math.round(+d.balance || 0).toLocaleString('en');
       var tl = { topup: 'دفعة كاش', promo: 'كود 🎁', adjust: 'تصحيح', use: 'دفع رحلة' };
-      wsh.body.querySelector('#wList').innerHTML = (d.transactions || []).map(function (t) {
+      box.querySelector('#wList').innerHTML = (d.transactions || []).map(function (t) {
         var when = new Date(t.created_at).toLocaleDateString((window.ylLang === 'en' ? 'en-GB' : 'ar-SY-u-nu-latn'));
         var amt = Math.round(+t.amount || 0);
-        return '<div class="yl-rc" style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee"><span>' + (tl[t.type] || t.type) + (t.note ? ' <small class="mut">· ' + t.note + '</small>' : '') + '<div class="mut">' + when + '</div></span><b style="color:' + (amt < 0 ? '#b91c1c' : 'var(--brand)') + '">' + (amt > 0 ? '+' : '') + amt.toLocaleString('en') + '</b></div>';
+        return '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee"><span>' + (tl[t.type] || t.type) + (t.note ? ' <small class="mut">· ' + t.note + '</small>' : '') + '<div class="mut">' + when + '</div></span><b style="color:' + (amt < 0 ? '#b91c1c' : 'var(--brand)') + '">' + (amt > 0 ? '+' : '') + amt.toLocaleString('en') + '</b></div>';
       }).join('') || '<div class="mut">ما في حركات لسا</div>';
     }
     load();
-    wsh.body.querySelector('#wGo').onclick = async function () {
-      var c = wsh.body.querySelector('#wCode').value.trim();
-      var er = wsh.body.querySelector('#wErr'); er.textContent = '';
-      if (!c) { er.textContent = 'اكتب الكود أول'; return; }
+    box.querySelector('#wGo').onclick = async function () {
+      var cv = box.querySelector('#wCode').value.trim();
+      var er = box.querySelector('#wErr'); er.textContent = '';
+      if (!cv) { er.textContent = 'اكتب الكود أول'; return; }
       this.disabled = true;
-      var r = await sb.rpc('redeem_customer_balance_code', { p_code: c });
+      var r = await sb.rpc('redeem_customer_balance_code', { p_code: cv });
       this.disabled = false;
       var d = r.data || {};
       if (r.error || !d.ok) {
@@ -180,7 +182,7 @@
                          'الكود مش صحيح أو انتهى';
         return;
       }
-      wsh.body.querySelector('#wCode').value = '';
+      box.querySelector('#wCode').value = '';
       if (window.toast) toast('تم ✅ انضاف ' + Math.round(+d.amount || 0).toLocaleString('en') + ' لمحفظتك');
       load();
     };
