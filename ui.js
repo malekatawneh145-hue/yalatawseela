@@ -273,6 +273,12 @@
     if(list&&list.length){
       list.forEach(function(r){
         var d=document.createElement('div');
+        if(r._head){
+          d.style.cssText='padding:8px 14px;background:var(--brand-soft);color:var(--brand);font:800 13px Cairo,sans-serif';
+          d.textContent=r.display_name;d.setAttribute('role','heading');d.setAttribute('aria-level','3');
+          resultsList.appendChild(d);
+          return;
+        }
         if(r._disabled){
           d.style.cssText='padding:12px 14px;border-bottom:1px solid #eee;color:#6b6b70;font:600 14px Cairo,sans-serif;text-align:center';
           d.textContent=r.display_name;
@@ -412,7 +418,7 @@
     pickM.off('click').on('click',function(){ if(!window.ylEditMode.active) window.ylStartEdit('pick'); });
   };
 
-  // وجهات برّا المدينة: المطارات والبلدات والمدن (البحث بالأحياء محصور بمدينة الزبون، وهدول بيطلعوا وين ما كان)
+  // المطارات والبلدات والمدن اللي مش موجودة بقائمة الأحياء
   // الإحداثيات مركز البلدة من GeoNames
   var FAR=[
     ['مطار دمشق الدولي','ريف دمشق',33.4115,36.5156],['مطار حلب الدولي','حلب',36.1807,37.2244],['مطار اللاذقية','جبلة',35.4011,35.9487],['مطار القامشلي','القامشلي',37.0206,41.1914],
@@ -425,7 +431,7 @@
     ['دمشق','',33.5102,36.2913],['حلب','',36.2012,37.1612],['حمص','',34.7241,36.7256],['حماة','',35.1318,36.7578],
     ['اللاذقية','',35.5313,35.7909],['طرطوس','',34.889,35.8866],['درعا','',32.6189,36.1021],['السويداء','',32.709,36.5695],
     ['إدلب','',35.9306,36.6339],['دير الزور','',35.3359,40.1408],['الرقة','',35.9528,39.0079],['الحسكة','',36.5024,40.7477],
-    ['القامشلي','',37.0522,41.2314],['تدمر','حمص',34.5624,38.284],['القصير','حمص',34.5078,36.5803],['الرستن','حمص',34.9267,36.7324],
+    ['القامشلي','',37.0522,41.2314],['الساعة الجديدة','حمص',34.7308,36.7095],['تدمر','حمص',34.5624,38.284],['القصير','حمص',34.5078,36.5803],['الرستن','حمص',34.9267,36.7324],
     ['تلكلخ','حمص',34.6684,36.26],['السلمية','حماة',35.0113,37.0532],['مصياف','حماة',35.0653,36.3406],['محردة','حماة',35.2479,36.5725],
     ['السقيلبية','حماة',35.3667,36.3936],['صافيتا','طرطوس',34.821,36.1177],['مشتى الحلو','طرطوس',34.8746,36.251],['الدريكيش','طرطوس',34.8951,36.143],
     ['القدموس','طرطوس',35.0986,36.1598],['بانياس','طرطوس',35.1819,35.9487],['جبلة','اللاذقية',35.3621,35.9276],['القرداحة','اللاذقية',35.4564,36.0591],
@@ -524,12 +530,16 @@
   ];
   function cityFromLatLng(lat,lon){ for(var i=0;i<YL_CITIES.length;i++){ var c=YL_CITIES[i]; if(lat>=c.minLat&&lat<=c.maxLat&&lon>=c.minLon&&lon<=c.maxLon) return c; } return null; }
   function cityByName(name){ for(var i=0;i<YL_CITIES.length;i++) if(YL_CITIES[i].n===name) return YL_CITIES[i]; return null; }
+  // مدينة الزبون حسب موقعه (مكان الانطلاق). الاختيار اليدوي بس إذا ما في موقع، مشان ما تعلق المدينة القديمة إذا سافر
   window.ylCurrentCity = function(){
-    // الأولوية: الاختيار اليدوي المحفوظ، ثم GPS
-    try{ var saved=localStorage.getItem('yl_city'); if(saved){ var c=cityByName(saved); if(c) return c; } }catch(e){}
     var here=window.pickupLatLng;
-    if(here) { var c=cityFromLatLng(here[0],here[1]); if(c) return c; }
-    return null;
+    if(here){
+      var c=cityFromLatLng(here[0],here[1]); if(c) return c;
+      var best=null,bd=40; // برّا حدود المدن: أقرب مدينة لحد 40 كم
+      YL_CITIES.forEach(function(x){var d=hkm(here[0],here[1],(x.minLat+x.maxLat)/2,(x.minLon+x.maxLon)/2);if(d<bd){bd=d;best=x}});
+      return best;
+    }
+    try{ return cityByName(localStorage.getItem('yl_city')); }catch(e){ return null; }
   };
   // اختيار المدينة يدوياً (قائمة منسدلة بسيطة)
   window.ylPickCity = function(){
@@ -550,63 +560,66 @@
     if(!val){openSearchMenu([],inp);return;}
     var k=nz(val);
     var city = window.ylCurrentCity();
-    // أول بحث بدون مدينة معروفة: نطلب من الزبون يختارها
-    if(!city && !window._ylCityAsked){
+    // ما في موقع ولا مدينة محفوظة: نطلب من الزبون يختارها (مرة وحدة)
+    if(!city && !window.pickupLatLng && !window._ylCityAsked){
       window._ylCityAsked = true;
       window.ylPickCity().then(function(c){ if(c) window.runSearch(inp); });
       return;
     }
-    // إظهار "البحث داخل: X" بشريط فوق الخانة (مرة واحدة)
-    if(city) {
-      var bar = document.getElementById('ylCityBar');
-      if(!bar) {
-        bar = document.createElement('div'); bar.id='ylCityBar';
-        bar.style.cssText='position:fixed;top:calc(68px + env(safe-area-inset-top));left:12px;right:12px;z-index:800;background:#E5F0E9;color:#0B5D2E;border-radius:12px;padding:6px 12px;font:700 13px Cairo,sans-serif;direction:rtl;display:flex;justify-content:space-between;align-items:center';
-        document.body.appendChild(bar);
-      }
-      bar.innerHTML = '<span>البحث داخل: <b>'+city.n+'</b></span><button type="button" style="border:0;background:transparent;color:#0B5D2E;font:800 13px Cairo,sans-serif;cursor:pointer;text-decoration:underline">تغيير</button>';
-      bar.querySelector('button').onclick = function(){ window.ylPickCity().then(function(c){ if(c && document.activeElement===inp && inp.value.trim()) window.runSearch(inp); bar.remove(); }); };
-      setTimeout(function(){if(bar&&bar.isConnected)bar.remove();}, 10000);
-    }
-    var here=window.pickupLatLng||(window.map&&[window.map.getCenter().lat,window.map.getCenter().lng]);
-    // أحياء محلية (محصورة بالمدينة إذا معروفة)
-    var local=HOODS.map(function(h){
-      if(city && h.c !== city.n && !(city.n==='ريف دمشق'&&h.c==='دمشق')) return null; // بس أحياء هالمدينة (أحياء الريف محفوظة تحت دمشق)
-      var t=nz(h.n),i=t.indexOf(k);if(i<0)return null;
-      var d=here?Math.hypot(h.lat-here[0],(h.lon-here[1])*Math.cos(here[0]*Math.PI/180)):0;
-      return {h:h,s:(i===0?0:2)+(h.p?1:0)+(d>0.3?4:0),d:d};
-    }).filter(Boolean).sort(function(a,b){return a.s-b.s||a.d-b.d}).slice(0,8).map(function(x){
-      return {display_name:x.h.n+'، '+x.h.c,lat:x.h.lat,lon:x.h.lon};
+    var here=window.pickupLatLng||(city?[(city.minLat+city.maxLat)/2,(city.minLon+city.maxLon)/2]:window.map&&[window.map.getCenter().lat,window.map.getCenter().lng]);
+    var cname=city&&(city.n==='ريف دمشق'?'دمشق':city.n); // أحياء الريف محفوظة تحت دمشق
+    // الترتيب: كل شي بمدينته أول، وبعده برّا المدينة من الأقرب للأبعد
+    var inside=[],outside=[],seen=[];
+    HOODS.concat(FAR).forEach(function(h){
+      var t=nz(h.n),i=t.indexOf(k);if(i<0)return;
+      var own=!!cname&&(h.c===cname||(cname==='دمشق'&&h.c==='ريف دمشق')); // الشام وريفها سوا
+      // برّا المدينة: الكلمة لازم تكون بأول كلمة من الاسم، مش بنصها ("حلب" ما بتجيب "شارع الحلبي" من مدينة تانية)
+      var ws=h.n.split(/\s+/).some(function(w,n,a){var r=a.slice(n).join(' ');return nz(r).indexOf(k)===0||(n&&w[0]==='و'&&nz(r.slice(1)).indexOf(k)===0)}); // "درعا والسويداء"
+      if(!own&&(k.length<2||!ws))return;
+      if(seen.some(function(x){return x.t===t&&Math.abs(x.h.lat-h.lat)+Math.abs(x.h.lon-h.lon)<0.03}))return;
+      var x={h:h,t:t,ws:ws,full:t===k,s:(t===k?0:i===0?1:3)+(h.p?1:0),d:here?hkm(here[0],here[1],h.lat,h.lon):0,display_name:h.n+'، '+(h.c||'سوريا'),lat:h.lat,lon:h.lon};
+      seen.push(x);(own?inside:outside).push(x);
     });
-    // وجهات برّا المدينة: بتطلع أول إذا كتب اسمها كامل، وغير هيك تحت نتائج مدينته
-    var far=k.length<2?[]:FAR.map(function(h){
-      var t=nz(h.n);if(t.indexOf(k)!==0)return null;
-      return {full:t===k,d:here?Math.hypot(h.lat-here[0],(h.lon-here[1])*Math.cos(here[0]*Math.PI/180)):0,display_name:h.n+'، '+(h.c||'سوريا'),lat:h.lat,lon:h.lon};
-    }).filter(function(x){return x&&!local.some(function(l){return Math.abs(l.lat-x.lat)+Math.abs(l.lon-x.lon)<0.02&&nz(l.display_name.split('،')[0])===nz(x.display_name.split('،')[0])})})
-      .sort(function(a,b){return a.d-b.d});
-    // الترتيب: اسم كامل برّا المدينة، اللي بيبدا بالكلمة بمدينته، اللي بيبدا فيها برّا، والباقي من مدينته
-    var starts=function(x){return nz(x.display_name.split('،')[0]).indexOf(k)===0};
-    if(far.length)local=far.filter(function(x){return x.full}).concat(local.filter(starts).slice(0,5),far.filter(function(x){return !x.full}).slice(0,4),local.filter(function(x){return !starts(x)}).slice(0,3)).slice(0,9);
+    // الحروف بنص الكلمة ("مزة" جوّا "حمزة") بس إذا ما في شي أوضح
+    if(seen.some(function(x){return x.ws}))inside=inside.filter(function(x){return x.ws});
+    inside.sort(function(a,b){return a.s-b.s||a.d-b.d});inside=inside.slice(0,12);
+    // الأقرب أول. الأماكن اللي بنفس المنطقة (15 كم): الاسم المطابق قبل غيره ("حمص" قبل "جامعة حمص")
+    var near=function(a,b){return Math.round(a.d/15)-Math.round(b.d/15)||b.full-a.full||a.d-b.d};
+    outside.sort(near);
+    var full=outside.filter(function(x){return x.full}).slice(0,4); // الاسم المطابق ما بينقصّ من القائمة لو كان بعيد
+    outside=full.concat(outside.filter(function(x){return full.indexOf(x)<0}).slice(0,8-full.length)).sort(near);
+    var T=function(t){return window.ylT?ylT(t):t};
+    var show=function(top){
+      var l=top.slice();
+      if(outside.length){if(cname)l.push({_head:true,display_name:T('برّا')+' '+T(cname)+' · '+T('الأقرب أول')});l=l.concat(outside)}
+      window.showSuggestions(l,inp);
+    };
     clearTimeout(window._ylSrchT);
-    if(local.length){window.showSuggestions(local,inp);return;}
-    if($('msg'))$('msg').textContent='جاري البحث...';
+    if(inside.length||(!cname&&outside.length)){show(inside);return;}
+    // ما في شي بمدينته بقائمتنا: منسأل الخريطة عن مدينته أول، والأماكن البعيدة بتضل تحت
+    if(outside.length)show([{display_name:T('عم ندوّر ب')+T(cname)+'...',_disabled:true}]);
+    else if($('msg'))$('msg').textContent='جاري البحث...';
     // منستنى ليوقف كتابة قبل ما نسأل سيرفر الخرائط المجاني (كان طلب لكل حرف)، وما منعرض نتيجة لكلمة قديمة
     var same=function(){return (inp.value||'').trim()===val};
+    var none=function(t){return {display_name:t,lat:null,lon:null,_disabled:true}};
     window._ylSrchT=setTimeout(function(){if(!same())return;
-    // بحث Nominatim: محصور بـviewbox تبع المدينة إذا معروفة
     var url='https://nominatim.openstreetmap.org/search?format=json&accept-language=ar&countrycodes=sy&limit=6&q='+encodeURIComponent(val);
     var get=function(u){return fetch(u).then(function(r){return r.json()})};
-    get(city?url+'&viewbox='+city.minLon+','+city.minLat+','+city.maxLon+','+city.maxLat+'&bounded=1':url)
-      .then(function(list){
-        if(list.length||!city||!same())return list;
-        // ما في شي بمدينته: منجرّب مرة وحدة بكل سوريا (بعد ثانية، حد السيرفر المجاني)
-        return new Promise(function(ok){setTimeout(ok,1100)}).then(function(){return same()?get(url):[]});
-      })
+    (city?get(url+'&viewbox='+city.minLon+','+city.minLat+','+city.maxLon+','+city.maxLat+'&bounded=1'):Promise.resolve([]))
       .then(function(list){
         if(!same())return;
-        window.showSuggestions(list.length?list:[{display_name:'ما لقينا نتائج. تأكد من كتابة الاسم أو اختر من الخريطة.',lat:null,lon:null,_disabled:true}],inp);
+        if(list.length||outside.length){show(list.length?list:[none(T('ما لقينا ب')+T(cname)+'. '+T('فيك تختار من الخريطة'))]);return;}
+        // ولا شي بمدينته ولا بقائمتنا: منجرّب مرة وحدة بكل سوريا (بعد ثانية، حد السيرفر المجاني)، من الأقرب للأبعد
+        return new Promise(function(ok){setTimeout(ok,city?1100:0)}).then(function(){return same()?get(url):[]}).then(function(l){
+          if(!same())return;
+          if(here)l.sort(function(a,b){return hkm(here[0],here[1],+a.lat,+a.lon)-hkm(here[0],here[1],+b.lat,+b.lon)});
+          var rif=cname==='دمشق'?l.filter(function(x){return /(ريف|محافظة) دمشق/.test(x.display_name)}):[];
+          outside=l.filter(function(x){return rif.indexOf(x)<0});
+          if(rif.length){show(rif);return;}
+          show(l.length?(cname?[none(T('ما لقينا ب')+T(cname)+'. '+T('فيك تختار من الخريطة'))]:[]):[none('ما لقينا نتائج. تأكد من كتابة الاسم أو اختر من الخريطة.')]);
+        });
       })
-      .catch(function(){if($('msg'))$('msg').textContent='تعذر البحث، تحقق من الاتصال';});
+      .catch(function(){if(same()&&outside.length)show([]);else if($('msg'))$('msg').textContent='تعذر البحث، تحقق من الاتصال';});
     },600);
   };
 
