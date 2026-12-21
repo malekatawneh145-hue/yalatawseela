@@ -1,5 +1,8 @@
 name: Build Android APK
 
+permissions:
+  contents: write
+
 on:
   workflow_dispatch:
   push:
@@ -41,3 +44,13 @@ jobs:
         with:
           name: yalla-customer-apk
           path: mobile/android/app/build/outputs/apk/debug/*.apk
+
+      - name: Publish to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: customer-latest
+          name: تطبيق الزبون — آخر نسخة
+          files: mobile/android/app/build/outputs/apk/debug/*.apk
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
