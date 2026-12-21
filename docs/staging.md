@@ -11,3 +11,8 @@
 ## النشر
 `tools/staging/deploy.sh` بياخد آخر نسخة من فرع `claude/fixes-review` وبيحطها بمجلد `staging/` على `main`.
 لما توافق على النسخة، بندمج الفرع على `main` وبتصير هي التطبيق الحقيقي.
+
+## قبل النشر: قائمة التحميل السريع
+بعد أي تغيير برقم نسخة بـ `index.html`، شغّل (وإلا الملف بيتحمّل مرتين):
+- الزبون: `python3 tools/preload.py index.html`
+- الكابتن: `python3 <ريبو الزبون>/tools/preload.py index.html vendor/leaflet.css vendor/leaflet.js "ride.js?v=<النسخة من captain.js>"` (الأداة بريبو الزبون)

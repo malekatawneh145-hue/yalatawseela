@@ -65,15 +65,17 @@
   if(window.confirmPickup&&!(await confirmPickup((p0&&p0.value)||'موقعك الحالي'))){btn.disabled=false;return}
   say('عم نبعت الطلب...');
   try{
+   var q=document.getElementById('q');
+   var p=[].slice.call(q.parentNode.querySelectorAll('input')).find(function(i){return i!==q});
+   var from=ll(a),to=nod?{lat:null,lng:null}:ll(b);
+   // أسماء الأماكن بتنجاب بنفس الوقت مع بيانات الزبون (كانوا ورا بعض، لحد 5 ثواني زيادة)
+   var nm=function(v,x,d){return window.realPlaceName?T(realPlaceName(v,x.lat,x.lng),6000).catch(function(){return v||d}):Promise.resolve(v||d)};
+   var names=Promise.all([nm(p&&p.value,from,'موقعي الحالي'),nod?'بدون وجهة':nm(q.value,to,'مكان ع الخريطة')]);
    var u=(await T(sb.auth.getUser())).data.user;
    if(!u)throw new Error('سجل دخول أول');
    var c=await myCustomer(u,function(on){btn.disabled=on;say(on?'عم نبعت الطلب...':'')});
    if(!c)return say('لازم رقم موبايل لتطلب سيارة');
-   var q=document.getElementById('q');
-   var p=[].slice.call(q.parentNode.querySelectorAll('input')).find(function(i){return i!==q});
-   var from=ll(a),to=nod?{lat:null,lng:null}:ll(b);
-   var pname=window.realPlaceName?await T(realPlaceName(p&&p.value,from.lat,from.lng),6000).catch(function(){return (p&&p.value)||'موقعي الحالي'}):((p&&p.value)||'موقعي الحالي');
-   var dname=nod?'بدون وجهة':(window.realPlaceName?await T(realPlaceName(q.value,to.lat,to.lng),6000).catch(function(){return q.value||'مكان ع الخريطة'}):(q.value||'مكان ع الخريطة'));
+   names=await names;var pname=names[0],dname=names[1];
    var o=await T(sb.from('orders').insert({customer_id:c.id,
     pickup_name:pname,pickup_lat:from.lat,pickup_lng:from.lng,
     dest_name:dname,dest_lat:to.lat,dest_lng:to.lng,
