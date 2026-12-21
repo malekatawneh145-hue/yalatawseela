@@ -11,6 +11,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      APK_CERT: 4856259282559d7aae9977b8b23977eaa89bbcceae111158f0c184f380982ae8
     steps:
       - uses: actions/checkout@v4
 
@@ -23,6 +25,16 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      # نفس التوقيع دايماً، حتى التحديث ينزل فوق القديم. السر APK_SIGN لازم يكون بإعدادات الريبو (docs/apk.md بريبو الزبون)
+      - name: Stable signature
+        env:
+          APK_SIGN: ${{ secrets.APK_SIGN }}
+        run: |
+          if [ -z "$APK_SIGN" ]; then echo "::error::APK_SIGN secret is missing (docs/apk.md)"; exit 1; fi
+          mkdir -p ~/.android
+          printf %s "$APK_SIGN" | tr -d ' \r\n' | base64 -d > ~/.android/debug.keystore
+          keytool -list -v -keystore ~/.android/debug.keystore -storepass android | grep SHA256: | tr -d ': ' | tr A-F a-f | grep -q "$APK_CERT" || { echo "::error::APK_SIGN is not the right key"; exit 1; }
+
       - name: Install deps
         working-directory: mobile
         run: npm install
@@ -32,10 +44,12 @@ jobs:
         run: |
           npx cap add android || true
           # إشعارات Firebase: بس إذا الملف موجود. YallaPush بتخلّي push.js يعرف إنه هالنسخة جاهزة (بدونها طلب الرمز بيسكّر التطبيق)
-          if [ -f google-services.json ]; then
-            cp google-services.json android/app/
-            node -e "const f='capacitor.config.json',c=JSON.parse(require('fs').readFileSync(f));c.android.appendUserAgent='YallaPush';require('fs').writeFileSync(f,JSON.stringify(c))"
-          fi
+          UA="YallaApp/${{ github.run_number }}"
+          if [ -f google-services.json ]; then cp google-services.json android/app/; UA="$UA YallaPush"; fi
+          # رقم النسخة: apkupdate.js بيقارنه بـ apk.json
+          UA="$UA" node -e "const f='capacitor.config.json',c=JSON.parse(require('fs').readFileSync(f));c.android.appendUserAgent=process.env.UA;require('fs').writeFileSync(f,JSON.stringify(c))"
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          grep -q "versionCode ${{ github.run_number }}" android/app/build.gradle
           npx cap sync android
 
       - name: Apply icon + name + permissions
@@ -65,6 +79,10 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
+
+      - name: Check signature
+        run: |
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs mobile/android/app/build/outputs/apk/debug/app-debug.apk | grep -qi "$APK_CERT" || { echo "::error::wrong signature, not published"; exit 1; }
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
