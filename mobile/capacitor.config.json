@@ -1,0 +1,14 @@
+{
+  "appId": "com.yallatawseela.customer",
+  "appName": "يلا توصيلة",
+  "webDir": "www",
+  "server": {
+    "url": "https://malekatawneh145-hue.github.io/yalatawseela/",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0b7a3b"
+  }
+}
