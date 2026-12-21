@@ -140,52 +140,19 @@
   };
   p.querySelector('#mWallet').onclick = function () { openWallet(); };
 
-  // محفظة الزبون: الرصيد الحالي + إدخال كود + آخر الحركات
+  // محفظة الزبون: بس الرصيد الحالي
   async function openWallet() {
     if (!window.ylSheet) return;
     closeMenu();
     var sh = ylSheet('محفظتي'), c = sh.c;
     var box = document.createElement('div');
     box.innerHTML = '<div class="yl-cd" style="text-align:center"><div class="mut">الرصيد الحالي</div><div id="wBal" style="font:800 42px Cairo,sans-serif;color:var(--brand);margin:6px 0">—</div>'
-      + '<div class="mut" style="font-size:12px">بالليرة السورية الجديدة</div></div>'
-      + '<div class="yl-cd"><label class="yl-fl">عندك كود من الإدارة؟<input id="wCode" dir="ltr" style="text-transform:uppercase" placeholder="اكتب الكود"></label>'
-      + '<button type="button" class="yl-bt" id="wGo">فعّل الكود</button><div class="yl-er" id="wErr"></div></div>'
-      + '<div class="yl-cd"><b>آخر الحركات</b><div id="wList" style="margin-top:8px"></div></div>';
+      + '<div class="mut" style="font-size:12px">بالليرة السورية الجديدة</div></div>';
     c.appendChild(box);
-    async function load() {
-      var r = await sb.rpc('my_customer_wallet');
-      if (r.error) { box.querySelector('#wBal').textContent = '—'; return; }
-      var d = r.data || {};
-      box.querySelector('#wBal').textContent = Math.round(+d.balance || 0).toLocaleString('en');
-      var tl = { topup: 'دفعة كاش', promo: 'كود 🎁', adjust: 'تصحيح', use: 'دفع رحلة' };
-      box.querySelector('#wList').innerHTML = (d.transactions || []).map(function (t) {
-        var when = new Date(t.created_at).toLocaleDateString((window.ylLang === 'en' ? 'en-GB' : 'ar-SY-u-nu-latn'));
-        var amt = Math.round(+t.amount || 0);
-        return '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee"><span>' + (tl[t.type] || t.type) + (t.note ? ' <small class="mut">· ' + t.note + '</small>' : '') + '<div class="mut">' + when + '</div></span><b style="color:' + (amt < 0 ? '#b91c1c' : 'var(--brand)') + '">' + (amt > 0 ? '+' : '') + amt.toLocaleString('en') + '</b></div>';
-      }).join('') || '<div class="mut">ما في حركات لسا</div>';
-    }
-    load();
-    box.querySelector('#wGo').onclick = async function () {
-      var cv = box.querySelector('#wCode').value.trim();
-      var er = box.querySelector('#wErr'); er.textContent = '';
-      if (!cv) { er.textContent = 'اكتب الكود أول'; return; }
-      this.disabled = true;
-      var r = await sb.rpc('redeem_customer_balance_code', { p_code: cv });
-      this.disabled = false;
-      var d = r.data || {};
-      if (r.error || !d.ok) {
-        var e = (d.reason || (r.error && r.error.message) || '');
-        er.textContent = /already_used/.test(e) ? 'استعملت هالكود قبل' :
-                         /used_up/.test(e) ? 'هالكود خلص، ما عاد يشتغل' :
-                         /too_many/.test(e) ? 'جرّبت أكواد كتير، استنى ساعة وجرّب' :
-                         /not_customer/.test(e) ? 'سجّل دخول أول' :
-                         'الكود مش صحيح أو انتهى';
-        return;
-      }
-      box.querySelector('#wCode').value = '';
-      if (window.toast) toast('تم ✅ انضاف ' + Math.round(+d.amount || 0).toLocaleString('en') + ' لمحفظتك');
-      load();
-    };
+    var r = await sb.rpc('my_customer_wallet');
+    if (r.error) { box.querySelector('#wBal').textContent = '—'; return; }
+    var d = r.data || {};
+    box.querySelector('#wBal').textContent = Math.round(+d.balance || 0).toLocaleString('en');
   }
 
   p.querySelector('#mProfile').onclick = openProfile;
