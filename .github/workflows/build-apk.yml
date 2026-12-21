@@ -33,6 +33,13 @@ jobs:
           npx cap add android || true
           npx cap sync android
 
+      - name: Apply icon + name overrides
+        working-directory: mobile
+        run: |
+          cp -r android-overrides/* android/
+          sed -i 's|<string name="app_name">.*</string>|<string name="app_name">يلا توصيلة</string>|' android/app/src/main/res/values/strings.xml || true
+          sed -i 's|<string name="title_activity_main">.*</string>|<string name="title_activity_main">يلا توصيلة</string>|' android/app/src/main/res/values/strings.xml || true
+
       - name: Build debug APK
         working-directory: mobile/android
         run: |
