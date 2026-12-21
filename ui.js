@@ -30,13 +30,15 @@
     var lat=ll.lat!==undefined?ll.lat:ll[0];
     var lng=ll.lng!==undefined?ll.lng:ll[1];
     if(dest)dest.setLatLng([lat,lng]);
-    else dest=L.marker([lat,lng],{draggable:true,title:'الوجهة (اسحبها لتغيّرها)',icon:window.createDestIcon()}).addTo(window.map);
+    else dest=L.marker([lat,lng],{draggable:false,title:'الوجهة',icon:window.createDestIcon()}).addTo(window.map);
     dest.off('dragend').on('dragend',function(){
       var p=dest.getLatLng();
       window.destLatLng=[p.lat,p.lng];
       window.fillPlaceName([$('q'),$('dq')],p.lat,p.lng);
       updatePriceUI();
     });
+    window._ylDestM=dest; // للتحكم من وضع التعديل
+    dest.off('click').on('click',function(){ if(!window.ylEditMode.active) window.ylStartEdit('dest'); });
     window.destLatLng=[lat,lng];
     if($('msg'))$('msg').textContent='تم تحديد الوجهة ✅';
     updatePriceUI();
@@ -271,6 +273,12 @@
     if(list&&list.length){
       list.forEach(function(r){
         var d=document.createElement('div');
+        if(r._disabled){
+          d.style.cssText='padding:12px 14px;border-bottom:1px solid #eee;color:#6b6b70;font:600 14px Cairo,sans-serif;text-align:center';
+          d.textContent=r.display_name;
+          resultsList.appendChild(d);
+          return;
+        }
         d.style.cssText='padding:12px 14px;border-bottom:1px solid #eee;cursor:pointer';
         var parts=r.display_name.split(/[,،]/);
         var b=document.createElement('b');b.textContent=parts[0];
@@ -329,6 +337,57 @@
   window._pickInput=pick;
 
   var pickM=null;
+  // وضع تعديل الموقع: الدبوس ثابت بشكل افتراضي، وبس نكبس "✏️ تعديل الموقع" بيصير قابل للتحريك
+  // نحفظ الإحداثيات القديمة، ولو خرج من الوضع بدون "تم" بنرجّعها
+  window.ylEditMode = { active: false, which: null, backup: null };
+  window.ylStartEdit = function (which) {
+    var m = which === 'pick' ? window._ylPickM : window._ylDestM;
+    if (!m) return;
+    var cur = m.getLatLng();
+    window.ylEditMode = { active: true, which: which, backup: [cur.lat, cur.lng] };
+    m.dragging && m.dragging.enable();
+    m.setOpacity(1);
+    showEditBar();
+  };
+  function cancelEdit() {
+    if (!window.ylEditMode.active) return;
+    var e = window.ylEditMode, m = e.which === 'pick' ? window._ylPickM : window._ylDestM;
+    if (m && e.backup) { m.setLatLng(e.backup); if (e.which === 'pick') window.pickupLatLng = e.backup; else window.destLatLng = e.backup; updatePriceUI(); }
+    endEdit();
+  }
+  function confirmEdit() {
+    if (!window.ylEditMode.active) return;
+    var e = window.ylEditMode, m = e.which === 'pick' ? window._ylPickM : window._ylDestM;
+    if (m) {
+      var p = m.getLatLng();
+      if (e.which === 'pick') { window.pickupLatLng = [p.lat, p.lng]; window.fillPlaceName && window.fillPlaceName([$('pickupInput'), $('dpick')].filter(Boolean), p.lat, p.lng); }
+      else { window.destLatLng = [p.lat, p.lng]; window.fillPlaceName && window.fillPlaceName([$('q'), $('dq')].filter(Boolean), p.lat, p.lng); }
+      updatePriceUI();
+    }
+    endEdit();
+  }
+  function endEdit() {
+    var e = window.ylEditMode, m = e.which === 'pick' ? window._ylPickM : window._ylDestM;
+    if (m && m.dragging) m.dragging.disable();
+    window.ylEditMode = { active: false, which: null, backup: null };
+    hideEditBar();
+  }
+  function showEditBar() {
+    var b = document.getElementById('ylEditBar');
+    if (!b) {
+      b = document.createElement('div'); b.id = 'ylEditBar';
+      b.style.cssText = 'position:fixed;top:calc(72px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:900;display:flex;gap:8px;background:rgba(18,22,20,.92);color:#fff;padding:8px 12px;border-radius:999px;font:700 14px Cairo,sans-serif;direction:rtl;box-shadow:0 6px 18px rgba(0,0,0,.3)';
+      b.innerHTML = '<span>اسحب الدبوس على المكان الصح</span>' +
+        '<button type="button" id="ylEditOk" style="border:0;background:#12A150;color:#fff;padding:6px 14px;border-radius:999px;font:800 14px Cairo,sans-serif;cursor:pointer">✓ تم</button>' +
+        '<button type="button" id="ylEditNo" style="border:0;background:transparent;color:#fff;padding:6px 10px;font:700 14px Cairo,sans-serif;cursor:pointer;opacity:.8">إلغاء</button>';
+      document.body.appendChild(b);
+      document.getElementById('ylEditOk').onclick = confirmEdit;
+      document.getElementById('ylEditNo').onclick = cancelEdit;
+    }
+    b.style.display = 'flex';
+  }
+  function hideEditBar() { var b = document.getElementById('ylEditBar'); if (b) b.style.display = 'none'; }
+
   window.setPick=function(ll){
     if(!ll){
       if(pickM&&window.map){window.map.removeLayer(pickM);pickM=null;}
@@ -342,13 +401,15 @@
     updatePriceUI();
     if(!window.map)return;
     if(pickM)pickM.setLatLng([lat,lng]);
-    else pickM=L.marker([lat,lng],{draggable:true,title:'مكان الانطلاق (اسحبه لتغيّره)',icon:window.createPickupIcon()}).addTo(window.map);
+    else pickM=L.marker([lat,lng],{draggable:false,title:'مكان الانطلاق',icon:window.createPickupIcon()}).addTo(window.map);
     pickM.off('dragend').on('dragend',function(){
       var p=pickM.getLatLng();
       window.pickupLatLng=[p.lat,p.lng];
       window.fillPlaceName([pick,$('dpick')],p.lat,p.lng);
       updatePriceUI();
     });
+    window._ylPickM=pickM;
+    pickM.off('click').on('click',function(){ if(!window.ylEditMode.active) window.ylStartEdit('pick'); });
   };
 
   var HOODS=[{n:'باب توما',c:'دمشق',lat:33.5165,lon:36.3145},{n:'المزة',c:'دمشق',lat:33.5015,lon:36.2465}];
@@ -420,14 +481,73 @@
     return s.replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/^حي\s+/,'').replace(/(^|\s)ال/g,'$1').replace(/[^\u0621-\u064A0-9,]/g,'');
   };
 
+  // المدن السورية الرئيسية + bounding boxes (لحصر البحث)
+  window.YL_CITIES = [
+    {n:'دمشق',minLat:33.42,maxLat:33.56,minLon:36.20,maxLon:36.40},
+    {n:'ريف دمشق',minLat:33.30,maxLat:33.80,minLon:36.00,maxLon:36.80},
+    {n:'حمص',minLat:34.68,maxLat:34.80,minLon:36.68,maxLon:36.80},
+    {n:'حلب',minLat:36.10,maxLat:36.30,minLon:36.95,maxLon:37.30},
+    {n:'اللاذقية',minLat:35.46,maxLat:35.60,minLon:35.72,maxLon:35.86},
+    {n:'حماة',minLat:35.08,maxLat:35.20,minLon:36.68,maxLon:36.80},
+    {n:'طرطوس',minLat:34.82,maxLat:34.95,minLon:35.82,maxLon:35.95},
+    {n:'درعا',minLat:32.55,maxLat:32.70,minLon:36.05,maxLon:36.20},
+    {n:'السويداء',minLat:32.65,maxLat:32.75,minLon:36.52,maxLon:36.62},
+    {n:'دير الزور',minLat:35.28,maxLat:35.40,minLon:40.08,maxLon:40.20},
+    {n:'الرقة',minLat:35.90,maxLat:36.02,minLon:38.95,maxLon:39.10},
+    {n:'الحسكة',minLat:36.44,maxLat:36.56,minLon:40.70,maxLon:40.82},
+    {n:'القامشلي',minLat:37.00,maxLat:37.12,minLon:41.14,maxLon:41.26},
+    {n:'إدلب',minLat:35.88,maxLat:36.00,minLon:36.57,maxLon:36.70}
+  ];
+  function cityFromLatLng(lat,lon){ for(var i=0;i<YL_CITIES.length;i++){ var c=YL_CITIES[i]; if(lat>=c.minLat&&lat<=c.maxLat&&lon>=c.minLon&&lon<=c.maxLon) return c; } return null; }
+  function cityByName(name){ for(var i=0;i<YL_CITIES.length;i++) if(YL_CITIES[i].n===name) return YL_CITIES[i]; return null; }
+  window.ylCurrentCity = function(){
+    // الأولوية: الاختيار اليدوي المحفوظ، ثم GPS
+    try{ var saved=localStorage.getItem('yl_city'); if(saved){ var c=cityByName(saved); if(c) return c; } }catch(e){}
+    var here=window.pickupLatLng;
+    if(here) { var c=cityFromLatLng(here[0],here[1]); if(c) return c; }
+    return null;
+  };
+  // اختيار المدينة يدوياً (قائمة منسدلة بسيطة)
+  window.ylPickCity = function(){
+    return new Promise(function(done){
+      var bg=document.createElement('div'); bg.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(10,14,12,.55);display:flex;align-items:flex-end;justify-content:center';
+      var m=document.createElement('div'); m.style.cssText='background:#fff;color:#151816;border-radius:20px 20px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));width:100%;max-width:460px;font:600 16px Cairo,sans-serif;direction:rtl';
+      m.innerHTML='<h3 style="margin:0 0 12px;font:800 20px Cairo,sans-serif">بأي مدينة أنت؟</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" id="ylCityList"></div>';
+      var list=m.querySelector('#ylCityList');
+      YL_CITIES.forEach(function(c){ var b=document.createElement('button'); b.type='button'; b.textContent=c.n; b.style.cssText='padding:12px;border:1.5px solid #D5DDD8;border-radius:12px;background:#fff;color:#151816;font:700 16px Cairo,sans-serif;cursor:pointer'; b.onclick=function(){ try{localStorage.setItem('yl_city',c.n);}catch(e){} bg.remove(); done(c); }; list.appendChild(b); });
+      bg.appendChild(m); bg.onclick=function(e){ if(e.target===bg){ bg.remove(); done(null); } };
+      document.body.appendChild(bg);
+    });
+  };
+
   window.runSearch=function(inp){
     if(!hoodsP||!hoodsP.done){var lp=window.loadHoods();if(lp&&!lp.hooked){lp.hooked=1;lp.then(function(){lp.done=1;if(document.activeElement===inp&&inp.value.trim())window.runSearch(inp);});}}
     var val=(inp.value||'').trim();
     if(!val){openSearchMenu([],inp);return;}
     var k=nz(val);
-    // الأقرب للنص أول (اللي بيبلش بالكلمة)، والأحياء قبل الأماكن، وبعدها الأقرب لموقعك
+    var city = window.ylCurrentCity();
+    // أول بحث بدون مدينة معروفة: نطلب من الزبون يختارها
+    if(!city && !window._ylCityAsked){
+      window._ylCityAsked = true;
+      window.ylPickCity().then(function(c){ if(c) window.runSearch(inp); });
+      return;
+    }
+    // إظهار "البحث داخل: X" بشريط فوق الخانة (مرة واحدة)
+    if(city) {
+      var bar = document.getElementById('ylCityBar');
+      if(!bar) {
+        bar = document.createElement('div'); bar.id='ylCityBar';
+        bar.style.cssText='position:fixed;top:calc(68px + env(safe-area-inset-top));left:12px;right:12px;z-index:800;background:#E5F0E9;color:#0B5D2E;border-radius:12px;padding:6px 12px;font:700 13px Cairo,sans-serif;direction:rtl;display:flex;justify-content:space-between;align-items:center';
+        document.body.appendChild(bar);
+      }
+      bar.innerHTML = '<span>البحث داخل: <b>'+city.n+'</b></span><button type="button" style="border:0;background:transparent;color:#0B5D2E;font:800 13px Cairo,sans-serif;cursor:pointer;text-decoration:underline">تغيير</button>';
+      bar.querySelector('button').onclick = function(){ window.ylPickCity().then(function(c){ if(c && document.activeElement===inp && inp.value.trim()) window.runSearch(inp); bar.remove(); }); };
+      setTimeout(function(){if(bar&&bar.isConnected)bar.remove();}, 10000);
+    }
     var here=window.pickupLatLng||(window.map&&[window.map.getCenter().lat,window.map.getCenter().lng]);
+    // أحياء محلية (محصورة بالمدينة إذا معروفة)
     var local=HOODS.map(function(h){
+      if(city && h.c !== city.n) return null; // بس أحياء هالمدينة
       var t=nz(h.n),i=t.indexOf(k);if(i<0)return null;
       var d=here?Math.hypot(h.lat-here[0],(h.lon-here[1])*Math.cos(here[0]*Math.PI/180)):0;
       return {h:h,s:(i===0?0:2)+(h.p?1:0)+(d>0.3?4:0),d:d};
@@ -436,9 +556,19 @@
     });
     if(local.length){window.showSuggestions(local,inp);return;}
     if($('msg'))$('msg').textContent='جاري البحث...';
-    fetch('https://nominatim.openstreetmap.org/search?format=json&accept-language=ar&countrycodes=sy&limit=6&q='+encodeURIComponent(val))
+    // بحث Nominatim: محصور بـviewbox تبع المدينة إذا معروفة
+    var url='https://nominatim.openstreetmap.org/search?format=json&accept-language=ar&countrycodes=sy&limit=6&q='+encodeURIComponent(val);
+    if(city) url += '&viewbox='+city.minLon+','+city.minLat+','+city.maxLon+','+city.maxLat+'&bounded=1';
+    fetch(url)
       .then(function(r){return r.json()})
-      .then(function(list){window.showSuggestions(list,inp);})
+      .then(function(list){
+        if(list.length===0 && city){
+          // نعرض رسالة بدل نتائج فاضية
+          window.showSuggestions([{display_name:'ما لقينا نتائج بـ'+city.n+'. تأكد من كتابة الاسم أو اختر من الخريطة.',lat:null,lon:null,_disabled:true}],inp);
+        } else {
+          window.showSuggestions(list,inp);
+        }
+      })
       .catch(function(){if($('msg'))$('msg').textContent='تعذر البحث، تحقق من الاتصال';});
   };
 
