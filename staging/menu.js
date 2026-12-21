@@ -141,9 +141,9 @@
   p.querySelector('#mWallet').onclick = function () { openWallet(); };
 
   // محفظة الزبون: الرصيد الحالي + إدخال كود + آخر الحركات
-  var wsh = window.ylSheet ? ylSheet('محفظتي') : null;
   async function openWallet() {
-    if (!wsh) return;
+    if (!window.ylSheet) return;
+    var wsh = ylSheet('محفظتي');
     wsh.open();
     wsh.body.innerHTML = '<div class="yl-cd" style="text-align:center"><div class="mut">الرصيد الحالي</div><div id="wBal" style="font:800 42px Cairo,sans-serif;color:var(--brand);margin:6px 0">—</div>'
       + '<div class="mut" style="font-size:12px">بالليرة السورية الجديدة</div></div>'
