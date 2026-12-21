@@ -122,20 +122,44 @@ window.normSyPhone = function (v) {
 
   function forgot() {
     view('نسيت كلمة السر',
-      '<p style="text-align:center">اكتب إيميلك وبنبعتلك رابط</p>'
+      '<p style="text-align:center">اكتب إيميلك وبنبعتلك رمز</p>'
       + inp('e', 'الإيميل', 'email')
-      + '<button class="p" id="go">إرسال الرابط</button><button id="back">رجوع</button>');
+      + '<button class="p" id="go">إرسال الرمز</button><button id="back">رجوع</button>');
     $('back').onclick = login;
     $('go').onclick = async function () {
       var em = $('e').value.trim();
       if (!em) return msg('اكتب الإيميل');
-      msg('جاري الإرسال...', true);
-      var r = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname, captchaToken: (window.ylCaptcha ? await ylCaptcha() : undefined) });
+      var go = $('go'); go.disabled = true; msg('جاري الإرسال...', true);
+      var r = await sb.auth.resetPasswordForEmail(em, { captchaToken: (window.ylCaptcha ? await ylCaptcha() : undefined) });
+      go.disabled = false;
       if (r.error) return msg(r.error.message);
-      view('تأكد من إيميلك 📧',
-        '<p style="text-align:center;line-height:1.8">إذا الإيميل مسجّل بعتنا رابط على<br><b>' + em + '</b><br>اضغطه وحط كلمة السر الجديدة.<br><small>إذا ما وصل شوف مجلد Spam</small></p>'
-        + '<button id="back">رجوع لتسجيل الدخول</button>');
-      $('back').onclick = login;
+      resetOtp(em);
+    };
+  }
+
+  function resetOtp(em) {
+    view('أدخل الرمز',
+      '<p style="text-align:center">بعتنا رمز على<br><b id="rem"></b><br><small>إذا ما وصل شوف مجلد Spam</small></p>'
+      + '<input id="rotp" inputmode="numeric" autocomplete="one-time-code" placeholder="الصق الرمز هون">'
+      + '<button class="p" id="rok">تأكيد الرمز</button>'
+      + '<p id="rmsg" style="text-align:center"></p>'
+      + '<button id="ragain">إرسال الرمز من جديد</button>'
+      + '<button id="rback">رجوع</button>');
+    $('rem').textContent = em;
+    $('rback').onclick = login;
+    $('ragain').onclick = async function () {
+      var r = await sb.auth.resetPasswordForEmail(em);
+      $('rmsg').textContent = r.error ? ar(r.error.message) : 'بعتنا رمز جديد';
+    };
+    $('rok').onclick = async function () {
+      var code = $('rotp').value.replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/\D/g, '');
+      if (!code) { $('rmsg').textContent = 'اكتب الرمز'; return; }
+      $('rok').disabled = true;
+      var r = await sb.auth.verifyOtp({ email: em, token: code, type: 'recovery' });
+      $('rok').disabled = false;
+      if (r.error) { $('rmsg').textContent = 'الرمز غلط أو انتهت مدته'; return; }
+      recovering = true;
+      newpass();
     };
   }
 
