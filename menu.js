@@ -311,8 +311,8 @@
       var er = el('div', 'yl-er'), go = el('button', 'yl-bt g', 'فعّل الكود'); go.type = 'button';
       go.onclick = async function () {
         if (!i.value.trim()) return;
-        go.disabled = true; var x = await sb.rpc('use_invite', { p_code: i.value }); go.disabled = false;
-        if (x.error) { var m = x.error.message; er.textContent = /invalid/.test(m) ? 'الكود مش صحيح' : /own/.test(m) ? 'هاد كودك إنت' : /used/.test(m) ? 'استعملت كود دعوة من قبل' : /not_new/.test(m) ? 'الكود بس للحسابات الجديدة' : /limit/.test(m) ? 'هالكود استعمل كثير اليوم، جرّب بكرا' : 'ما زبط، جرّب كمان مرة'; return; }
+        go.disabled = true; var x = await ylUseInvite(i.value); go.disabled = false;
+        if (x.error) { er.textContent = x.error; return; }
         if (window.toast) toast('تم! عندك خصم على أول رحلة 🎉'); drawInvite();
       };
       f.append(i, er, go); b.appendChild(f);

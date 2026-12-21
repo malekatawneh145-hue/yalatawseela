@@ -1,4 +1,4 @@
-// شاشة ترحيب أول مرة: "عندك كود دعوة؟" → تحوط رصيد بمحفظة الزبون
+// شاشة ترحيب أول مرة: "عندك كود دعوة؟" → كود صاحبه = خصم على أول رحلة، وكود الإدارة = رصيد بالمحفظة
 // بتطلع مرة وحدة بس (محفوظة بـ localStorage لكل حساب)
 (function () {
   if (window.ylInviteWelcomeInit) return;
@@ -48,27 +48,34 @@
       er.textContent = '';
       if (!c) { er.textContent = 'اكتب الكود أول'; return; }
       this.disabled = true;
-      var r = await sb.rpc('redeem_customer_balance_code', { p_code: c });
-      this.disabled = false;
-      var d = r.data || {};
-      if (r.error || !d.ok) {
-        var e = d.reason || (r.error && r.error.message) || '';
-        er.textContent = /already_used/.test(e) ? 'استعملت هالكود قبل' :
-                         /used_up/.test(e) ? 'هالكود خلص، ما عاد يشتغل' :
-                         /too_many/.test(e) ? 'جرّبت أكواد كتير، استنى ساعة وجرّب' :
-                         /not_customer/.test(e) ? 'سجّل دخول أول' :
-                         'الكود مش صحيح أو انتهى';
-        return;
+      // كود صاحبه أول (خصم على أول رحلة)، وإذا مش كود دعوة منجرّبه ككود رصيد من الإدارة
+      var iv = await ylUseInvite(c), d = {};
+      if (iv.error && iv.invalid) {
+        var r = await sb.rpc('redeem_customer_balance_code', { p_code: c });
+        d = r.data || {};
+        if (r.error || !d.ok) {
+          var e = d.reason || (r.error && r.error.message) || '';
+          iv.error = /already_used/.test(e) ? 'استعملت هالكود قبل' :
+                     /used_up/.test(e) ? 'هالكود خلص، ما عاد يشتغل' :
+                     /too_many/.test(e) ? 'جرّبت أكواد كتير، استنى ساعة وجرّب' :
+                     /fetch|network|timeout/i.test(e) ? 'ما زبط، جرّب كمان مرة' :
+                     'الكود مش صحيح أو انتهى';
+        } else iv.error = null;
       }
+      this.disabled = false;
+      if (iv.error) { er.textContent = iv.error; return; }
       mark(uid);
       w.innerHTML = '<div style="margin:auto;text-align:center;padding:40px 20px">' +
         '<div style="font-size:72px;margin-bottom:12px">🎉</div>' +
         '<div style="font:800 24px Cairo,sans-serif;margin-bottom:6px">تم ✅</div>' +
-        '<div style="font:700 18px Cairo,sans-serif;color:#0B5D2E;margin-bottom:6px">انضاف ' + Math.round(+d.amount || 0).toLocaleString('en') + ' لمحفظتك</div>' +
-        '<div style="font:600 14px Cairo,sans-serif;opacity:.7;margin-bottom:24px">بالليرة السورية الجديدة</div>' +
+        (iv.code
+          ? '<div style="font:700 18px Cairo,sans-serif;color:#0B5D2E;margin-bottom:6px">عندك خصم على أول رحلة</div>' +
+            '<div style="font:600 14px Cairo,sans-serif;opacity:.7;margin-bottom:24px">الخصم محطوط لحاله على طلبك الجاي</div>'
+          : '<div style="font:700 18px Cairo,sans-serif;color:#0B5D2E;margin-bottom:6px">انضاف ' + Math.round(+d.amount || 0).toLocaleString('en') + ' لمحفظتك</div>' +
+            '<div style="font:600 14px Cairo,sans-serif;opacity:.7;margin-bottom:24px">بالليرة السورية الجديدة</div>') +
         '<button type="button" id="ylIwDone" style="height:52px;width:200px;border:0;border-radius:18px;background:#0B5D2E;color:#fff;font:800 17px Cairo,sans-serif;cursor:pointer">يلا نبلّش</button>' +
         '</div>';
-      w.querySelector('#ylIwDone').onclick = function () { w.remove(); };
+      w.querySelector('#ylIwDone').onclick = function () { w.remove(); if (iv.code && window.usePromoCode) usePromoCode(iv.code); };
     };
   }
   // عند تحميل الصفحة وعند تغيّر الجلسة

@@ -16,6 +16,43 @@
  function here(){return new Promise(function(ok){navigator.geolocation.getCurrentPosition(function(p){ok([p.coords.latitude,p.coords.longitude])},function(){ok(null)},{enableHighAccuracy:true,timeout:8000})})}
  // مهلة لكل طلب للسيرفر: النت الضعيف ما بيعلّق الزر للأبد
  function T(pr,ms){return Promise.race([pr,new Promise(function(_,no){setTimeout(function(){no(new Error('timeout'))},ms||15000)})])}
+ // سطر الزبون بقاعدة البيانات: بينعمل أول مرة بيحتاجه (أول طلب أو كود دعوة). بيرجّع null إذا ما كتب رقم موبايل
+ async function myCustomer(u,busy){
+  var m=u.user_metadata||{};
+  var name=m.name||((m.first_name||'')+' '+(m.last_name||'')).trim()||'زبون';
+  var phone=normSyPhone(m.phone);
+  if(!phone){
+   if(busy)busy(false);
+   phone=await askPhone();
+   if(!phone)return null;
+   if(busy)busy(true);
+   sb.auth.updateUser({data:{phone:phone,name:name}});
+  }
+  var r=await T(sb.from('customers').select('id,name,phone').eq('auth_id',u.id).limit(1));
+  if(r.error)throw r.error;
+  var c=r.data[0];
+  if(!c){
+   var n=await T(sb.from('customers').insert({auth_id:u.id,name:name,phone:phone}).select('id').single());
+   if(n.error)throw n.error;
+   c=n.data;
+  }else if(c.phone!==phone||c.name!==name){
+   // الحسابات القديمة كانت تنحفظ باسم "زبون" والإيميل بدل الرقم
+   await sb.from('customers').update({name:name,phone:phone}).eq('id',c.id);
+  }
+  return c;
+ }
+ // كود الدعوة: بيرجّع {code} (كود خصم الترحيب) أو {error:'نص للزبون', invalid:true إذا الكود مش كود دعوة}
+ window.ylUseInvite=async function(code){
+  try{
+   var u=(await T(sb.auth.getUser())).data.user;
+   if(!u)return {error:'سجّل دخول أول'};
+   if(!(await myCustomer(u)))return {error:'لازم رقم موبايلك لنفعّل الكود'};
+   var r=await T(sb.rpc('use_invite',{p_code:code}));
+   if(!r.error)return {code:r.data};
+   var m=r.error.message||'';
+   return {invalid:/invalid/.test(m),error:/invalid/.test(m)?'الكود مش صحيح':/own/.test(m)?'هاد كودك إنت':/used/.test(m)?'استعملت كود دعوة من قبل':/not_new/.test(m)?'الكود بس للحسابات الجديدة':/limit/.test(m)?'هالكود استعمل كثير اليوم، جرّب بكرا':'ما زبط، جرّب كمان مرة'};
+  }catch(e){return {error:'ما زبط، جرّب كمان مرة'}}
+ };
  btn.onclick=async function(){
   if(btn.disabled)return;
   btn.disabled=true; // من أول كبسة (حتى وقت تحديد الموقع)
@@ -30,27 +67,8 @@
   try{
    var u=(await T(sb.auth.getUser())).data.user;
    if(!u)throw new Error('سجل دخول أول');
-   var m=u.user_metadata||{};
-   var name=m.name||((m.first_name||'')+' '+(m.last_name||'')).trim()||'زبون';
-   var phone=normSyPhone(m.phone);
-   if(!phone){
-    btn.disabled=false;say('');
-    phone=await askPhone();
-    if(!phone)return say('لازم رقم موبايل لتطلب سيارة');
-    btn.disabled=true;say('عم نبعت الطلب...');
-    sb.auth.updateUser({data:{phone:phone,name:name}});
-   }
-   var r=await T(sb.from('customers').select('id,name,phone').eq('auth_id',u.id).limit(1));
-   if(r.error)throw r.error;
-   var c=r.data[0];
-   if(!c){
-    var n=await T(sb.from('customers').insert({auth_id:u.id,name:name,phone:phone}).select('id').single());
-    if(n.error)throw n.error;
-    c=n.data;
-   }else if(c.phone!==phone||c.name!==name){
-    // الحسابات القديمة كانت تنحفظ باسم "زبون" والإيميل بدل الرقم
-    await sb.from('customers').update({name:name,phone:phone}).eq('id',c.id);
-   }
+   var c=await myCustomer(u,function(on){btn.disabled=on;say(on?'عم نبعت الطلب...':'')});
+   if(!c)return say('لازم رقم موبايل لتطلب سيارة');
    var q=document.getElementById('q');
    var p=[].slice.call(q.parentNode.querySelectorAll('input')).find(function(i){return i!==q});
    var from=ll(a),to=nod?{lat:null,lng:null}:ll(b);
