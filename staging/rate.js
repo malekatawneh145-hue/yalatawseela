@@ -104,7 +104,7 @@
   g('الكابتن',x.name||'-');
   g('السيارة',x.car||'-');
   g('المسافة',x.km!=null?((+x.km).toFixed(1)+' كم'):null);
-  g('الوقت',x.min!=null?(Math.round(+x.min)+' دقيقة'):null);
+  g('الوقت',x.min!=null?((window.fmtMin?fmtMin(Math.round(+x.min)):(Math.round(+x.min)+' دقيقة'))):null);
   g('التاريخ',fmtWhen(x.at||x.updated_at));
   var ok=el('button',null,'تم',b);ok.onclick=function(){ov.remove()};
   ov.onclick=function(e){if(e.target===ov)ov.remove()};
@@ -145,7 +145,7 @@
   if(x.pickup_name)rowItem('<path d="M12 2a7 7 0 017 7c0 5-7 13-7 13S5 14 5 9a7 7 0 017-7z"/><circle cx="12" cy="9" r="2.5"/>','من',x.pickup_name);
   if(x.dest_name)rowItem('<path d="M5 20l6-12 2 5 3-3 3 10z"/>','إلى',x.dest_name);
   if(x.km!=null)rowItem('<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>','المسافة',(+x.km).toFixed(1)+' كم');
-  if(x.min!=null)rowItem('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>','الوقت',Math.round(+x.min)+' دقيقة');
+  if(x.min!=null)rowItem('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>','الوقت',(window.fmtMin?fmtMin(Math.round(+x.min)):(Math.round(+x.min)+' دقيقة')));
   if(x.name)rowItem('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>','الكابتن',x.name,x.car||null);
 
   if(!noTotal&&disc){
@@ -155,7 +155,10 @@
   }
 
   var next=el('button','next','قيّم رحلتك ⭐',w);next.type='button';
-  el('div','foot','#'+invoiceNo(x.trip,x.at||x.updated_at)+' · '+fmtWhen(x.at||x.updated_at),w);
+  var foot=el('div','foot',null,w);
+  var b1=document.createElement('bdi');b1.textContent='#'+invoiceNo(x.trip,x.at||x.updated_at);
+  var b2=document.createElement('bdi');b2.textContent=fmtWhen(x.at||x.updated_at);
+  foot.appendChild(b1);foot.appendChild(document.createTextNode(' · '));foot.appendChild(b2);
 
   function openRating(){
    w.classList.add('v2');w.innerHTML='';
@@ -203,7 +206,9 @@
   document.body.appendChild(w);
  }
 
+ // عرض ببيانات وهمية: فقط على staging (ما بيشتغل بالتطبيق الحقيقي)
  (function(){
+  if(!/\/staging\//.test(location.pathname))return;
   var m=/[?&]invoice=([12])/.exec(location.search);
   if(m){var d=demoData(m[1]);if(d)setTimeout(function(){show(d)},100);}
  })();
