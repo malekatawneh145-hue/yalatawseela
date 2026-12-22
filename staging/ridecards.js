@@ -82,10 +82,16 @@
  }
 
  // تغيير الوجهة: بنفتح شاشة الوجهة العادية، ولما يختار مكان بنبعته للسيرفر
- function changeDest(){
+ async function changeDest(){
   if(typeof window.openDest!=='function'&&!document.getElementById('dest')){if(window.toast)toast('ما زبط، جرّب كمان مرة');return}
+  // تحذير: بعد بدء الرحلة، الأجرة ما تنزل
+  var en=(window.ylLang==='en');
+  var msg=en?'After the trip starts, the fare won\'t decrease. Are you sure you want to change the destination?'
+             :'الأجرة ما بتنزل بعد ما يبلّش المشوار. متأكد بدك تغيّر الوجهة؟';
+  if(window.ylAsk){var ok=await ylAsk(msg);if(!ok)return;}
+  else{if(!confirm(msg))return;}
   window.ylChangingDest=true;
-  if(window.toast)toast('اختار الوجهة الجديدة');
+  if(window.toast)toast(en?'Pick a new destination':'اختار الوجهة الجديدة');
   if(typeof window.openDest==='function')openDest();else document.getElementById('dest').click();
  }
  window.ylApplyNewDest=async function(name,ll){
