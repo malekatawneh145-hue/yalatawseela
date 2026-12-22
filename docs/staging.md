@@ -15,4 +15,4 @@
 ## قبل النشر: قائمة التحميل السريع
 بعد أي تغيير برقم نسخة بـ `index.html`، شغّل (وإلا الملف بيتحمّل مرتين):
 - الزبون: `python3 tools/preload.py index.html`
-- الكابتن: `python3 <ريبو الزبون>/tools/preload.py index.html vendor/leaflet.css vendor/leaflet.js "ride.js?v=<النسخة من captain.js>"` (الأداة بريبو الزبون)
+- الكابتن: `python3 <ريبو الزبون>/tools/preload.py index.html "ride.js?v=<النسخة من captain.js>" "map.js?v=<النسخة من ride.js>"` (الأداة بريبو الزبون)
