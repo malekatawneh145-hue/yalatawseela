@@ -97,6 +97,17 @@ begin
   if v_order is null then raise exception 'no_active_trip'; end if;
   if p_lat is null or p_lng is null then raise exception 'bad_destination'; end if;
 
+  -- ⚠️ حالة خاصة: رحلة بدون وجهة (est_price_at_start و est_price الحالي كلاهما null)
+  -- السيناريو: زبون طلب بدون وجهة (سعر = العداد) → تغيير وجهته بعد المشي 15كم لجنب الانطلاق
+  -- بدون هالحماية: fare_for_km(small_dist) = 192 → تحوّلها لسعر رخيص ثابت، المقطوع يضيع
+  -- الحل: نحدّث dest فقط، نترك price/est_price null، فالدفع يبقى بالعداد لآخر الرحلة
+  if v_status = 'started' and v_est_at_start is null and v_cur_est is null then
+    update orders set dest_name = left(coalesce(nullif(trim(p_name), ''), 'وجهة جديدة'), 150),
+           dest_lat = p_lat, dest_lng = p_lng
+     where id = v_order;
+    return null; -- السعر بالعداد (الواجهة تعرض "السعر حسب العداد")
+  end if;
+
   if v_status = 'started' then
     -- بعد بدء الرحلة: الأرضية = est_price_at_start (أو v_cur_est للرحلات القديمة قبل التطبيق)
     v_floor := greatest(
