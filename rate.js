@@ -61,28 +61,39 @@
 
  function el(tag,cls,text,parent){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e;}
  function money(n){try{return Number(n||0).toLocaleString('en');}catch(e){return String(Math.round(Number(n)||0));}}
- function invoiceNo(trip,dateStr){
+ function damParts(dateStr){
   var d=dateStr?new Date(dateStr):new Date();
   if(isNaN(d.getTime()))d=new Date();
-  var ymd=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+  try{
+   var parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Damascus',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);
+   var y=parts.find(function(p){return p.type==='year'}).value;
+   var m=parts.find(function(p){return p.type==='month'}).value;
+   var dd=parts.find(function(p){return p.type==='day'}).value;
+   return {y:y,m:m,d:dd,obj:d};
+  }catch(e){return {y:d.getFullYear(),m:String(d.getMonth()+1).padStart(2,'0'),d:String(d.getDate()).padStart(2,'0'),obj:d};}
+ }
+ function invoiceNo(trip,dateStr){
+  var p=damParts(dateStr);
   var s=String(trip||'DEMO0').replace(/-/g,'').slice(-5).toUpperCase();
-  return 'YT-'+ymd+'-'+s;
+  return 'YT-'+p.y+p.m+p.d+'-'+s;
  }
  function fmtWhen(dateStr){
   var d=dateStr?new Date(dateStr):new Date();
   if(isNaN(d.getTime()))d=new Date();
-  try{return d.toLocaleString('ar-SY-u-nu-latn',{dateStyle:'medium',timeStyle:'short'});}catch(e){return d.toISOString().slice(0,16).replace('T',' ');}
+  try{return d.toLocaleString('ar-SY-u-nu-latn',{timeZone:'Asia/Damascus',dateStyle:'medium',timeStyle:'short'});}catch(e){return d.toISOString().slice(0,16).replace('T',' ');}
  }
 
  async function enrichKm(x){
-  if(x.km!=null||!window.sb)return x;
+  // نجيب km و at من my_customer_trips (pending_rating ما بتعطي at ودايماً بيطلع تاريخ اليوم)
+  if(!window.sb)return x;
+  if(x.km!=null&&x.at)return x;
   try{
    var r=await Promise.race([
     sb.rpc('my_customer_trips'),
     new Promise(function(_,rj){setTimeout(function(){rj(new Error('t'))},3000)})
    ]);
-   var t=(r&&r.data||[]).find(function(y){return y.trip===x.trip||y.id===x.trip});
-   if(t&&t.km!=null)x.km=t.km;
+   var t=(r&&r.data||[]).find(function(y){return y.trip_id===x.trip});
+   if(t){if(x.km==null&&t.km!=null)x.km=t.km;if(!x.at&&t.at)x.at=t.at;}
   }catch(e){}
   return x;
  }
