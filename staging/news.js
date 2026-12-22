@@ -6,7 +6,7 @@
   function show(a) {
     var w = document.createElement('div');
     w.setAttribute('role', 'status');
-    w.style.cssText = 'position:fixed;top:calc(70px + env(safe-area-inset-top));left:12px;right:12px;z-index:9500;max-width:480px;margin:0 auto;' +
+    w.style.cssText = 'position:fixed;top:calc(70px + env(safe-area-inset-top));left:12px;right:12px;z-index:' + (APP === 'captain' ? 10000 : 9500) + ';max-width:480px;margin:0 auto;' +
       'background:#fff;color:#1A2B21;border-radius:18px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.2);direction:rtl;font-family:Cairo,sans-serif;border-right:5px solid #12A150';
     var t = document.createElement('b'); t.textContent = a.title; t.style.cssText = 'display:block;font-size:16px';
     w.appendChild(t);

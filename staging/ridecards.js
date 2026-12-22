@@ -8,10 +8,13 @@
   +'.yl-plate{display:inline-block;padding:2px 10px;border:2px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink);font:800 15px Cairo,sans-serif;letter-spacing:1px;direction:ltr}'
   +'.yl-eta{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:999px;background:var(--brand-soft);color:var(--brand);font:800 13px Cairo,sans-serif}'
   +'.yl-av img{width:100%;height:100%;border-radius:50%;object-fit:cover}'
+  +'.yl-acts button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:46px;padding:0;border:0;border-radius:14px;background:var(--brand);color:#fff;font:700 15px Cairo,sans-serif;cursor:pointer}'
+  +'.yl-acts svg{width:19px;height:19px;flex:none}'
   +'.yl-more{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}'
   +'.yl-more button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 4px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);font:700 12px Cairo,sans-serif;cursor:pointer}'
   +'.yl-more button svg{width:22px;height:22px}'
-  +'.yl-more button.sos{border-color:#F3C3C7;color:var(--red)}'
+  +'.yl-more button{flex-direction:row;justify-content:center;gap:8px;font-size:14px}'
+  +'.yl-sos{display:flex;align-items:center;gap:5px;margin-inline-start:auto;padding:6px 12px;border:1px solid #F3C3C7;border-radius:999px;background:var(--card);color:var(--red);font:700 13px Cairo,sans-serif;cursor:pointer}.yl-sos svg{width:18px;height:18px}'
   +'#ylArr{position:fixed;inset:0;z-index:100004;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.35);direction:rtl;font-family:Cairo,sans-serif;padding:20px}'
   +'#ylArr .c{width:100%;max-width:360px;background:#fff;border-radius:24px;padding:22px 20px 18px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.25);animation:ylPop .22s ease-out}'
   +'@keyframes ylPop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}'
@@ -33,6 +36,7 @@
   car:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M3 13l2-6h14l2 6v4H3z"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/></svg>',
   msg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
   share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
+  wa:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l1.7-5A9 9 0 1 1 8 19.3z"/><path d="M9 8.5c0 3.6 2.9 6.5 6.5 6.5l1-1.8-2.2-1.1-1 1a5.5 5.5 0 0 1-2.4-2.4l1-1L10.8 7.5z"/></svg>',
   sos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M12 8v5M12 16.5v.5"/></svg>',
   dest:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>',
   pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>'
@@ -88,7 +92,7 @@
   window.ylChangingDest=false;
   var r=await sb.rpc('change_destination',{p_name:name||'',p_lat:ll[0],p_lng:ll[1],p_price:window.tripPrice||null});
   if(r.error){if(window.toast)toast('ما تغيّرت الوجهة، جرّب كمان مرة');return}
-  if(window.toast)toast('تغيّرت الوجهة ✅ السعر الجديد التقريبي '+Math.round(r.data).toLocaleString('en'));
+  if(window.toast)toast('تغيّرت الوجهة. السعر الجديد التقريبي '+Math.round(r.data).toLocaleString('en'));
   if(window.ylPing)ylPing('ride');
   if(window.ylTick)ylTick();
  };
@@ -98,7 +102,7 @@
   if(window.ylChat&&x.trip_id)ylChat.watch(x.trip_id);
   // صورة الكابتن
   var av=card.querySelector('.yl-av');
-  if(av&&x.avatar&&/^https:\/\//.test(x.avatar)){av.textContent='';var im=el('img');im.alt='صورة الكابتن';im.src=x.avatar;im.onerror=function(){av.textContent='👤'};av.appendChild(im)}
+  if(av&&x.avatar&&/^https:\/\//.test(x.avatar)){av.textContent='';var im=el('img');im.alt='صورة الكابتن';im.src=x.avatar;im.onerror=function(){av.innerHTML=ylIco('user',28)};av.appendChild(im)}
   // السيارة والنمرة
   var n=card.querySelector('.yl-dc .n');
   if(n&&(x.plate||x.car_type)){
@@ -110,12 +114,19 @@
   if(n&&s==='coming'){var m=eta(x);if(m)n.appendChild(el('span','yl-eta','بيوصلك بحوالي '+minTxt(m)))}
   // الأزرار
   if(s!=='coming'&&s!=='arrived'&&s!=='started')return;
-  var g=el('div','yl-more');
+  // رسالة · اتصال · واتساب بصف واحد (بيضلوا مبينين والكرت نازل)
+  var a=card.querySelector('.yl-acts');
+  if(!a){a=el('div','yl-acts');var dc=card.querySelector('.yl-dc');if(dc)dc.after(a)}
+  var ic={'tel:':['phone','اتصال'],'https:':['wa','واتساب']};
+  a.querySelectorAll('a').forEach(function(l){var k=ic[l.protocol];if(k){l.innerHTML=IC[k[0]];l.appendChild(el('span',null,k[1]))}});
   var c=btn('msg','رسالة','yl-chat-btn');c.onclick=function(){ylChat.open('رسائل مع '+(x.name||'الكابتن'))};
+  a.insertBefore(c,a.firstChild);
+  var g=el('div','yl-more');
   var sh=btn('share','شارك الرحلة');sh.onclick=function(){share(x)};
-  g.append(c,sh);
+  g.append(sh);
   if(s==='started'){var d=btn('dest','غيّر الوجهة');d.onclick=changeDest;g.appendChild(d)}
-  var so=btn('sos','طوارئ','sos');so.onclick=function(){sos(x)};g.appendChild(so);
+  // الطوارئ فوق جنب حالة الرحلة: لازم تضل مبينة دايماً
+  var so=btn('sos','طوارئ','yl-sos');so.onclick=function(){sos(x)};var sr=card.querySelector('.yl-st');(sr||g).appendChild(so);
   g.style.gridTemplateColumns='repeat('+g.children.length+',1fr)';
   var trip=card.querySelector('.yl-trip');card.insertBefore(g,trip);
   if(window.ylChat)ylChat.badge();

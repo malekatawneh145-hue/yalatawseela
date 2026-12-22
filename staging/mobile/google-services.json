@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "151061332992",
+    "project_id": "yalla-tawseela",
+    "storage_bucket": "yalla-tawseela.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:151061332992:android:e8262242dec9195096c4e5",
+        "android_client_info": {
+          "package_name": "com.yallatawseela.captain"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBjnWoi7QMd2O9EjH3t0B5__u8QL_YWpjk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:151061332992:android:d22bfca49b7738e996c4e5",
+        "android_client_info": {
+          "package_name": "com.yallatawseela.customer"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBjnWoi7QMd2O9EjH3t0B5__u8QL_YWpjk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

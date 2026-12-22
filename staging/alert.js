@@ -23,9 +23,6 @@
     clearInterval(flashH);var on=false,n=0;
     flashH=setInterval(function(){document.title=(on=!on)?text:title;if(++n>20||!document.hidden){clearInterval(flashH);document.title=title}},800);
   }
-  window.ylAskNotify=function(){
-    try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();}catch(e){}
-  };
   window.ylAlert=function(o){
     o=o||{};
     unlock();

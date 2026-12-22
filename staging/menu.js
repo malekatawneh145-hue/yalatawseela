@@ -62,6 +62,7 @@
     + row('mHelp', I.help, 'خدمة العملاء')
     + row('mSettings', I.gear, 'الإعدادات')
     + row('mAbout', I.info, 'عن يلا توصيله')
+    + row('mInstall', ic('<path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/>'), '<span class="mInstallLabel">نزّل التطبيق الآن</span>')
     + '</div>'
     + '<div class="ft"><button type="button" class="lo" id="lo">' + I.out + ' تسجيل الخروج</button><div class="vr">يلا توصيله · مشوارك أسهل، بسعر واضح</div></div>'
     + '</div>';
@@ -114,6 +115,11 @@
     + '<label class="yl-fl">رقم الموبايل<input id="pfP" type="tel" inputmode="tel" dir="ltr" placeholder="09XXXXXXXX"></label>'
     + '<label class="yl-fl">الإيميل<input id="pfE" disabled dir="ltr"></label>'
     + '<div class="yl-er" id="pfErr"></div><button type="button" class="yl-bt" id="pfSave">حفظ</button>'
+    + '<div style="margin-top:22px;padding-top:14px;border-top:1px solid var(--line)"><b style="font:800 16px Cairo,sans-serif">تغيير كلمة السر</b>'
+    + '<label class="yl-fl">كلمة السر القديمة<input id="pfPwOld" type="password" autocomplete="current-password" dir="ltr"></label>'
+    + '<label class="yl-fl">كلمة السر الجديدة (8 أحرف على الأقل)<input id="pfPwNew" type="password" autocomplete="new-password" dir="ltr"></label>'
+    + '<label class="yl-fl">تأكيد كلمة السر الجديدة<input id="pfPwNew2" type="password" autocomplete="new-password" dir="ltr"></label>'
+    + '<div class="yl-er" id="pfPwErr"></div><button type="button" class="yl-bt" id="pfPwSave">تغيير كلمة السر</button></div>'
     + '<button type="button" id="pfDel" style="display:block;margin:28px auto 0;border:0;background:none;color:#b91c1c;font:700 14px Cairo,sans-serif;text-decoration:underline;cursor:pointer">حذف حسابي</button>';
   function openProfile() {
     var m = meta(), nm = (m.name || '').split(' ');
@@ -125,6 +131,32 @@
     pf.open();
     sb.rpc('my_phone_locked').then(function (r) { var i = pf.body.querySelector('#pfP'); i.disabled = !!r.data; i.title = r.data ? 'رقمك مربوط برحلاتك وما بيتغيّر. لتغييره احكي مع الدعم' : ''; var e = pf.body.querySelector('#pfErr'); if (r.data && !e.textContent) e.textContent = 'رقم الموبايل ما بيتغيّر بعد أول رحلة. لتغييره احكي مع الدعم'; });
   }
+  pf.body.querySelector('#pfPwSave').onclick = async function () {
+    var er = pf.body.querySelector('#pfPwErr'); er.textContent = '';
+    var oldP = pf.body.querySelector('#pfPwOld').value, newP = pf.body.querySelector('#pfPwNew').value, newP2 = pf.body.querySelector('#pfPwNew2').value;
+    if (!oldP) { er.textContent = 'اكتب كلمة السر القديمة'; return; }
+    if (newP.length < 8) { er.textContent = 'كلمة السر الجديدة لازم 8 أحرف على الأقل'; return; }
+    if (newP !== newP2) { er.textContent = 'كلمتا السر غير متطابقتين'; return; }
+    if (newP === oldP) { er.textContent = 'كلمة السر الجديدة لازم تكون غير القديمة'; return; }
+    var em = (window._ylUser && window._ylUser.email) || pf.body.querySelector('#pfE').value;
+    var btn = this; btn.disabled = true; btn.textContent = 'عم يتغيّر…';
+    try {
+      var chk = await sb.auth.signInWithPassword({ email: em, password: oldP });
+      if (chk.error) throw new Error('old_wrong');
+      var up = await sb.auth.updateUser({ password: newP });
+      if (up.error && /reauthenticat|nonce/i.test(up.error.message || '')) {
+        await sb.auth.reauthenticate();
+        var code = window.ylPrompt ? await ylPrompt('بعتنالك رمز على إيميلك لتأكيد تغيير كلمة السر. اكتبه هون:') : null;
+        if (!code) throw new Error('no_code');
+        up = await sb.auth.updateUser({ password: newP, nonce: String(code).trim() });
+      }
+      if (up.error) throw up.error;
+      pf.body.querySelector('#pfPwOld').value = pf.body.querySelector('#pfPwNew').value = pf.body.querySelector('#pfPwNew2').value = '';
+      if (window.toast) toast('تم تغيير كلمة السر ✅');
+    } catch (e) {
+      er.textContent = e.message === 'old_wrong' ? 'كلمة السر القديمة غلط' : e.message === 'no_code' ? 'ما انتغيّرت' : 'ما قدرنا نغيّر كلمة السر، جرّب كمان مرة';
+    } finally { btn.disabled = false; btn.textContent = 'تغيير كلمة السر'; }
+  };
   pf.body.querySelector('#pfSave').onclick = async function () {
     var f = pf.body.querySelector('#pfF').value.trim(), l = pf.body.querySelector('#pfL').value.trim();
     var ph = window.normSyPhone ? normSyPhone(pf.body.querySelector('#pfP').value) : pf.body.querySelector('#pfP').value.trim();
@@ -166,7 +198,7 @@
     var r = await sb.rpc('my_customer_trips');
     l.innerHTML = '';
     if (r.error) { l.textContent = 'ما قدرنا نجيب الرحلات'; return; }
-    var stx = { pending: 'بانتظار كابتن', accepted: 'مقبول', coming: 'الكابتن جاي', arrived: 'الكابتن وصل', started: 'بالرحلة', finished: 'منتهية ✅', cancelled: 'ملغاة ❌' };
+    var stx = { pending: 'بانتظار كابتن', accepted: 'مقبول', coming: 'الكابتن جاي', arrived: 'الكابتن وصل', started: 'بالرحلة', finished: 'منتهية', cancelled: 'ملغاة' };
     (r.data || []).forEach(function (t) {
       var c = el('div', 'yl-cd');
       var top = el('div'); top.style.cssText = 'display:flex;justify-content:space-between;gap:8px;font-weight:800';
@@ -211,18 +243,18 @@
   function drawPlaces() {
     var saved = {}; try { saved = JSON.parse(localStorage.getItem('yl_saved') || '{}'); } catch (e) {}
     pl.body.innerHTML = '';
-    [['home', '🏠', 'البيت'], ['work', '💼', 'الشغل']].forEach(function (x) {
+    [['home', 'home', 'البيت'], ['work', 'work', 'الشغل']].forEach(function (x) {
       var c = el('div', 'yl-cd'); c.style.cssText += ';display:flex;align-items:center;gap:12px';
-      var ico = el('span', null, x[1]); ico.style.fontSize = '26px';
+      var ico = el('span'); ico.innerHTML = ylIco(x[1], 26); ico.style.color = 'var(--brand)';
       var tx = el('div'); tx.style.flex = '1';
-      var t1 = el('b', null, x[2]), t2 = el('div', null, saved[x[0]] ? 'محفوظ ✅' : 'مش محفوظ لسا');
+      var t1 = el('b', null, x[2]), t2 = el('div', null, saved[x[0]] ? 'محفوظ' : 'مش محفوظ لسا');
       t2.style.cssText = 'color:var(--muted);font-size:14px'; tx.append(t1, t2);
       var set = el('button', 'yl-bt g', saved[x[0]] ? 'تغيير' : 'حدّده'); set.style.cssText = 'width:auto;padding:8px 14px;font-size:14px';
       set.onclick = function () { pl.close(); setTimeout(function () { if (window.savePlaceOnMap) savePlaceOnMap(x[0]); }, 150); };
       c.append(ico, tx, set);
       if (saved[x[0]]) {
         var del = el('button', 'yl-bt g', '✕'); del.style.cssText = 'width:auto;padding:8px 12px;font-size:14px';
-        del.onclick = function () { delete saved[x[0]]; try { localStorage.setItem('yl_saved', JSON.stringify(saved)); } catch (e) {} if (window.forgetPlace) forgetPlace(x[0]); drawPlaces(); };
+        del.onclick = function () { delete saved[x[0]]; try { localStorage.setItem('yl_saved', JSON.stringify(saved)); } catch (e) {} if (window.forgetPlace) forgetPlace(x[0]); drawPlaces(); if (window.ylHomeDraw) ylHomeDraw(); };
         c.appendChild(del);
       }
       pl.body.appendChild(c);
@@ -230,7 +262,7 @@
     var names = {}; try { names = JSON.parse(localStorage.getItem('yl_saved_names') || '{}'); } catch (e) {}
     Object.keys(saved).filter(function (k) { return k.indexOf('fav_') === 0 && saved[k]; }).forEach(function (k) {
       var c = el('div', 'yl-cd'); c.style.cssText += ';display:flex;align-items:center;gap:12px';
-      var ico = el('span', null, '⭐'); ico.style.fontSize = '26px';
+      var ico = el('span'); ico.innerHTML = ylIco('star', 26); ico.style.color = 'var(--brand)';
       var tx = el('b', null, names[k] || 'مكان'); tx.style.flex = '1';
       var del = el('button', 'yl-bt g', '✕'); del.style.cssText = 'width:auto;padding:8px 12px;font-size:14px'; del.setAttribute('aria-label', 'احذف ' + (names[k] || 'المكان'));
       del.onclick = function () { delete saved[k]; try { localStorage.setItem('yl_saved', JSON.stringify(saved)); } catch (e) {} if (window.forgetPlace) forgetPlace(k); drawPlaces(); };
@@ -272,7 +304,7 @@
       x.append(t, u); b.appendChild(x);
     }
     if (d.welcome) codeCard('كود الترحيب تبعك', d.welcome);
-    (d.rewards || []).forEach(function (w) { if (!w.used) codeCard('مكافأة دعوة 🎁', w.code); });
+    (d.rewards || []).forEach(function (w) { if (!w.used) codeCard('مكافأة دعوة', w.code); });
     if (!d.welcome) {
       var f = el('div', 'yl-cd'); f.appendChild(el('b', null, 'عندك كود من صاحبك؟'));
       var i = document.createElement('input'); i.maxLength = 10; i.placeholder = 'اكتب الكود'; i.setAttribute('aria-label', 'كود الدعوة');
@@ -280,8 +312,8 @@
       var er = el('div', 'yl-er'), go = el('button', 'yl-bt g', 'فعّل الكود'); go.type = 'button';
       go.onclick = async function () {
         if (!i.value.trim()) return;
-        go.disabled = true; var x = await sb.rpc('use_invite', { p_code: i.value }); go.disabled = false;
-        if (x.error) { var m = x.error.message; er.textContent = /invalid/.test(m) ? 'الكود مش صحيح' : /own/.test(m) ? 'هاد كودك إنت' : /used/.test(m) ? 'استعملت كود دعوة من قبل' : /not_new/.test(m) ? 'الكود بس للحسابات الجديدة' : /limit/.test(m) ? 'هالكود استعمل كثير اليوم، جرّب بكرا' : 'ما زبط، جرّب كمان مرة'; return; }
+        go.disabled = true; var x = await ylUseInvite(i.value); go.disabled = false;
+        if (x.error) { er.textContent = x.error; return; }
         if (window.toast) toast('تم! عندك خصم على أول رحلة 🎉'); drawInvite();
       };
       f.append(i, er, go); b.appendChild(f);
@@ -319,9 +351,9 @@
       go.disabled = false;
       if (r.error) { er.textContent = /too_many/.test(r.error.message) ? 'بعتت شكاوي كثير اليوم، تواصل مع خدمة العملاء' : 'ما انبعتت، جرّب كمان مرة'; return; }
       b.innerHTML = '';
-      var ok = el('div', 'yl-cd', 'وصلتنا رسالتك ✅ رقمها ' + r.data + '. رح نتواصل معك بأقرب وقت.'); b.appendChild(ok);
+      var ok = el('div', 'yl-cd', 'وصلتنا رسالتك، رقمها ' + r.data + '. رح نتواصل معك بأقرب وقت.'); b.appendChild(ok);
       var mine = await sb.from('complaints').select('id,kind,status,admin_note,at').order('at', { ascending: false }).limit(10);
-      (mine.data || []).forEach(function (c) { var d = el('div', 'yl-cd', '#' + c.id + ' · ' + c.kind + ' · ' + (c.status === 'closed' ? 'انحلّت ✅' : 'عم نشتغل عليها') + (c.admin_note ? '\nرد الإدارة: ' + c.admin_note : '')); d.style.whiteSpace = 'pre-line'; b.appendChild(d); });
+      (mine.data || []).forEach(function (c) { var d = el('div', 'yl-cd', '#' + c.id + ' · ' + c.kind + ' · ' + (c.status === 'closed' ? 'انحلّت' : 'عم نشتغل عليها') + (c.admin_note ? '\nرد الإدارة: ' + c.admin_note : '')); d.style.whiteSpace = 'pre-line'; b.appendChild(d); });
     };
   };
 
@@ -355,7 +387,7 @@
       y.disabled = true;
       var r = await sb.rpc('request_account_deletion', { p_app: 'passenger', p_reason: null });
       if (r.error) { y.disabled = false; if (window.toast) toast('ما زبط، جرّب كمان مرة'); return; }
-      s.close(); await sb.auth.signOut(); wipeLocal(); await ylMsg('انحذف حسابك. شكراً إنك جرّبت يلا توصيله.'); location.reload();
+      s.close(); if (window.ylPushOff) await ylPushOff(); await sb.auth.signOut(); wipeLocal(); await ylMsg('انحذف حسابك. شكراً إنك جرّبت يلا توصيله.'); location.reload();
     };
     s.c.append(t, y, n);
   };
@@ -403,16 +435,30 @@
 
   // عن التطبيق
   var ab = page('about', 'عن يلا توصيله');
-  ab.body.innerHTML = '<div style="text-align:center;margin:10px 0 18px"><span class="yl-logo">🚕</span><b style="font-size:20px">يلا توصيله</b><div style="color:var(--muted)">مشوارك أسهل، بسعر واضح</div></div>'
+  ab.body.innerHTML = '<div style="text-align:center;margin:10px 0 18px"><img class="yl-logo" src="icon-192.png" alt="" style="object-fit:cover"><b style="font-size:20px">يلا توصيله</b><div style="color:var(--muted)">مشوارك أسهل، بسعر واضح</div></div>'
     + '<div class="yl-cd"><b>كيف بينحسب السعر؟</b><br>بتشوف السعر قبل ما تطلب، وبينحسب حسب طول الطريق. الدفع كاش للكابتن مباشرة.</div>'
     + '<div class="yl-cd"><b>الأمان</b><br>بتشوف اسم الكابتن ونوع سيارته، وبتقدر تتصل فيه أو تحكيه واتساب من شاشة الرحلة.</div>'
     + '<div style="text-align:center;color:var(--muted);font-size:12px;margin:0 0 10px">الخرائط وأسماء الأماكن: © مساهمو OpenStreetMap</div>'
     + '<a class="yl-bt g" href="terms.html" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box">شروط الاستخدام والخصوصية</a>';
   p.querySelector('#mAbout').onclick = ab.open;
 
+  // زر "نزّل التطبيق الآن / حدّث الآن"
+  function refreshInstallLabel() {
+    try {
+      var lbl = window.ylInstallLabel && window.ylInstallLabel();
+      var el = p.querySelector('#mInstall .mInstallLabel');
+      if (lbl && el) el.textContent = lbl;
+    } catch (e) {}
+  }
+  p.querySelector('#mInstall').onclick = function () { closeMenu(); if (window.ylInstallClick) ylInstallClick(); };
+  // تحديث التسمية (نزّل vs حدّث) عند فتح القائمة
+  var btn = document.querySelector('#mb');
+  if (btn) btn.addEventListener('click', function () { setTimeout(refreshInstallLabel, 0); });
+
   // خروج أو حذف حساب: منمسح الأماكن المحفوظة من الموبايل (ما تروح لحساب تاني يفوت بعدين)
   function wipeLocal() { ['yl_saved', 'yl_saved_names', 'yl_recent', 'yl_pn'].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); }
   p.querySelector('#lo').onclick = async function () {
+    if (window.ylPushOff) await ylPushOff();
     await sb.auth.signOut(); wipeLocal();
     closeMenu();
     location.reload();

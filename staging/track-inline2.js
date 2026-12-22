@@ -27,7 +27,7 @@
   if(x.dest_lat!=null){if(ds)ds.setLatLng([x.dest_lat,x.dest_lng]);else ds=L.marker([x.dest_lat,x.dest_lng],{icon:dot('#CE1126')}).addTo(map)}
   if(x.drv_lat!=null){
    var ll=[x.drv_lat,x.drv_lng];
-   if(car)car.setLatLng(ll);else car=L.marker(ll,{icon:L.divIcon({className:'',iconSize:[34,34],iconAnchor:[17,17],html:'<div style="font-size:28px">🚕</div>'})}).addTo(map);
+   if(car){ylCarTurn(car,ll);car.setLatLng(ll)}else car=L.marker(ll,{icon:L.divIcon({className:'',iconSize:[64,64],iconAnchor:[32,32],html:ylCarTop})}).addTo(map);
    if(!fit){fit=true;var b=[ll];if(pk)b.push(pk.getLatLng());if(ds)b.push(ds.getLatLng());map.fitBounds(b,{padding:[60,60],maxZoom:16})}
    else if(!map.getBounds().contains(ll))map.panTo(ll);
   }

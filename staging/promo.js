@@ -4,7 +4,7 @@
  var css=document.createElement('style');
  css.textContent='#ylPromo{margin:0 0 10px;font-family:Cairo,sans-serif}'+
   'body.ride-on #ylPromo{display:none}'+
-  '#ylPromo .lnk{background:none;border:0;color:#0B5D2E;font:700 14px Cairo,sans-serif;cursor:pointer;padding:4px 0}'+
+  '#ylPromo .lnk{background:none;border:0;color:#0B5D2E;font:700 14px Cairo,sans-serif;cursor:pointer;padding:4px 0;min-height:40px;display:flex;align-items:center;gap:8px}'+
   '#ylPromo .row{display:flex;gap:8px}'+
   '#ylPromo input{flex:1;min-width:0;height:44px;border:1.5px solid var(--line,#DCE4DF);border-radius:12px;padding:0 12px;font:700 15px Cairo,sans-serif;text-transform:uppercase;direction:ltr;text-align:right}'+
   '#ylPromo .ap{height:44px;border:0;border-radius:12px;background:#0B5D2E;color:#fff;font:700 14px Cairo,sans-serif;padding:0 16px;cursor:pointer}'+
@@ -22,7 +22,7 @@
   if(p.amount)return 'خصم '+Math.round(p.amount).toLocaleString('en');
   return 'خصم';
  }
- function closed(){window.promoCode=null;box.innerHTML='<button type="button" class="lnk">🎟️ عندك كود خصم؟</button>';box.firstChild.onclick=open;}
+ function closed(){window.promoCode=null;box.innerHTML='<button type="button" class="lnk">'+ylIco('ticket',20)+'<span>عندك كود خصم؟</span></button>';box.firstChild.onclick=open;}
  function open(){
   box.innerHTML='<div class="row"><input id="ylPromoIn" placeholder="اكتب الكود" maxlength="30" autocomplete="off"><button type="button" class="ap">تطبيق</button></div><div class="err"></div>';
   var inp=box.querySelector('input'),ap=box.querySelector('.ap'),er=box.querySelector('.err');
@@ -41,7 +41,7 @@
  }
  function applied(p){
   window.promoCode=p.code;
-  box.innerHTML='<div class="chip">🎟️<span></span><button type="button" aria-label="شيل الكود">✕</button></div>';
+  box.innerHTML='<div class="chip">'+ylIco('ticket',20)+'<span></span><button type="button" aria-label="شيل الكود">✕</button></div>';
   box.querySelector('span').textContent=p.code+' · '+label(p);
   box.querySelector('button').onclick=closed;
  }

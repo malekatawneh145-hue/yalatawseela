@@ -24,11 +24,22 @@ self.addEventListener('fetch',function(e){
   if(u.pathname.indexOf('/vendor/')>-1||/[?&]v=/.test(u.search)){e.respondWith(cacheFirst(r));return}
   e.respondWith(netFirst(r));
 });
+// إشعار خارجي من السيرفر (tools/push). إذا التطبيق مفتوح قدامه، أحداث الرحلة بينبّه عنها التطبيق نفسه
+self.addEventListener('push',function(e){
+  var d={};try{d=e.data.json()}catch(x){}
+  e.waitUntil(self.clients.matchAll({type:'window'}).then(function(l){
+    if(d.live&&l.some(function(c){return c.visibilityState==='visible'}))return;
+    return self.registration.showNotification(d.title||'يلا توصيله',{body:d.body||'',icon:'icon-192.png',badge:'icon-192.png',tag:d.tag||'yl',renotify:true,dir:'rtl',lang:'ar',vibrate:[400,150,400],data:{url:d.url}});
+  }));
+});
 // الضغط على الإشعار بيفتح التطبيق
 self.addEventListener('notificationclick',function(e){
   e.notification.close();
+  var u=(e.notification.data&&e.notification.data.url)||'./';
+  if(new URL(u,self.registration.scope).origin!==location.origin)u='./';
   e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(function(l){
-    for(var i=0;i<l.length;i++){if('focus' in l[i])return l[i].focus()}
-    return self.clients.openWindow('./');
+    l=l.filter(function(c){return c.url.indexOf(self.registration.scope)===0&&c.url.slice(self.registration.scope.length).indexOf('staging/')!==0});
+    if(l.length){l[0].postMessage({push:u});return l[0].focus()}
+    return self.clients.openWindow(new URL(u,self.registration.scope).href);
   }));
 });
