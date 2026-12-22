@@ -37,6 +37,8 @@ jobs:
           APK_SIGN: ${{ secrets.APK_SIGN }}
         run: |
           if [ -z "$APK_SIGN" ]; then echo "::error::APK_SIGN secret is missing (docs/apk.md)"; exit 1; fi
+          # بسيرفرات GitHub أندرويد بيدوّر على المفتاح بمجلد تاني، فمنحدده
+          echo "ANDROID_USER_HOME=$HOME/.android" >> "$GITHUB_ENV"
           mkdir -p ~/.android
           printf %s "$APK_SIGN" | tr -d ' \r\n' | base64 -d > ~/.android/debug.keystore
           keytool -list -v -keystore ~/.android/debug.keystore -storepass android | grep SHA256: | tr -d ': ' | tr A-F a-f | grep -q "$APK_CERT" || { echo "::error::APK_SIGN is not the right key"; exit 1; }
@@ -88,7 +90,8 @@ jobs:
 
       - name: Check signature
         run: |
-          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs mobile/android/app/build/outputs/apk/debug/app-debug.apk | grep -qi "$APK_CERT" || { echo "::error::wrong signature, not published"; exit 1; }
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs mobile/android/app/build/outputs/apk/debug/app-debug.apk | tee certs.txt
+          grep -qi "$APK_CERT" certs.txt || { echo "::error::wrong signature, not published"; exit 1; }
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
