@@ -207,9 +207,10 @@
  }
 
  // عرض ببيانات وهمية: فقط على staging (ما بيشتغل بالتطبيق الحقيقي)
+ // الفحص على pathname فقط (مش hash ولا query) لحتى ما ينزل غلط على الحقيقي
  (function(){
-  if(!/\/staging\//.test(location.pathname))return;
-  var m=/[?&]invoice=([12])/.exec(location.search);
+  if(location.pathname.indexOf('/staging/')===-1)return;
+  var m=/[?&]invoice=([12])(?:&|$)/.exec(location.search);
   if(m){var d=demoData(m[1]);if(d)setTimeout(function(){show(d)},100);}
  })();
 
