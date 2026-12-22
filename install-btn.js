@@ -9,7 +9,11 @@
       || !!window.androidBridge
       || !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
   }
-  function isIOS() { return /iPhone|iPad|iPod/i.test(navigator.userAgent); }
+  function isIOS() {
+    if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) return true;
+    // الآيباد الحديث: UA فيه "Macintosh" + لمس
+    return /Macintosh/i.test(navigator.userAgent) && (navigator.maxTouchPoints || 0) > 1;
+  }
   function isSafari() { return isIOS() && /Safari/.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent); }
   function isInAppBrowser() {
     // واتساب/فيسبوك/انستقرام/تيليغرام على الآيفون غالباً بيظهرو كـWebView بدون "Safari" بالـUA
@@ -85,28 +89,57 @@
     return false;
   }
 
+  // نسخة الموقع: خاتم Last-Modified / ETag من index.html
+  async function fetchSiteStamp() {
+    try {
+      var r = await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store', method: 'HEAD' });
+      return r.headers.get('etag') || r.headers.get('last-modified') || null;
+    } catch (e) { return null; }
+  }
+  function mySiteStamp() { try { return localStorage.getItem('yl_site_stamp'); } catch (e) { return null; } }
+  function setSiteStamp(s) { try { if (s) localStorage.setItem('yl_site_stamp', s); } catch (e) {} }
+
   // حالة التحديث (نسخة مُثبّتة أصلاً)
   async function updateFlow() {
     var mine = apkVersion();
     var j = await fetchApk();
-    if (!j || !j.v) {
-      return openDialog('التحديث', '<p style="font:600 15px Cairo,sans-serif">' + T('ما قدرنا نفحص التحديث هلأ. تأكد من النت وجرّب كمان.') + '</p>');
-    }
-    if (mine && j.v > mine) {
-      // APK جديد: زر لتنزيله
+    var siteStamp = await fetchSiteStamp();
+    var cur = mySiteStamp();
+    var siteChanged = siteStamp && cur && siteStamp !== cur;
+    if (!siteStamp && !cur) setSiteStamp(siteStamp);
+
+    // APK جديد؟
+    if (mine && j && j.v > mine) {
       var body = openDialog('حدّث التطبيق الآن', '');
       body.innerHTML = '<p style="font:700 15px Cairo,sans-serif;line-height:1.7">'
         + T('في نسخة جديدة متوفرة. نزّلها وثبّتها فوق القديمة.') + '</p>'
         + '<a class="yl-ib-dl" href="' + escapeHTML(j.url) + '" style="display:block;background:#0B5D2E;color:#fff;padding:14px;text-align:center;border-radius:14px;font:800 16px Cairo,sans-serif;text-decoration:none;margin-top:10px">' + T('نزّل التحديث') + '</a>';
-    } else if (!mine && 'serviceWorker' in navigator) {
-      // PWA standalone: نحاول نحدث الـSW
-      navigator.serviceWorker.getRegistrations().then(function (regs) {
-        regs.forEach(function (r) { try { r.update(); } catch (e) {} });
-      });
-      openDialog('التحديث', '<p style="font:700 15px Cairo,sans-serif;line-height:1.7">✅ ' + T('عندك آخر نسخة. المحتوى بيتحدّث لحاله.') + '</p>');
-    } else {
-      openDialog('التحديث', '<p style="font:700 15px Cairo,sans-serif;line-height:1.7">✅ ' + T('عندك آخر نسخة.') + '</p>');
+      return;
     }
+
+    // محتوى الموقع تغيّر؟ (sw cache أو browser cache قديمة)
+    if (siteChanged) {
+      var b2 = openDialog('حدّث التطبيق الآن', '');
+      b2.innerHTML = '<p style="font:700 15px Cairo,sans-serif;line-height:1.7">'
+        + T('في محتوى جديد. منحدّثه هلّق.') + '</p>'
+        + '<button class="yl-ib-reload" style="display:block;width:100%;background:#0B5D2E;color:#fff;padding:14px;border:0;border-radius:14px;font:800 16px Cairo,sans-serif;cursor:pointer;margin-top:10px">' + T('حدّث الآن') + '</button>';
+      b2.querySelector('.yl-ib-reload').onclick = async function () {
+        this.disabled = true; this.textContent = T('عم يحدّث...');
+        try {
+          if ('serviceWorker' in navigator) {
+            var regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map(function (r) { return r.unregister().catch(function () {}); }));
+          }
+          if (window.caches) { var names = await caches.keys(); await Promise.all(names.map(function (n) { return caches.delete(n); })); }
+        } catch (e) {}
+        setSiteStamp(siteStamp);
+        location.reload();
+      };
+      return;
+    }
+
+    // ولا نسخة جديدة
+    openDialog('التحديث', '<p style="font:700 15px Cairo,sans-serif;line-height:1.7">✅ ' + T('عندك آخر نسخة.') + '</p>');
   }
 
   // حالة التنزيل (ما بعد ثبّت)

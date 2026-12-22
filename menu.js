@@ -62,7 +62,7 @@
     + row('mHelp', I.help, 'خدمة العملاء')
     + row('mSettings', I.gear, 'الإعدادات')
     + row('mAbout', I.info, 'عن يلا توصيله')
-    + row('mInstall', ic('<path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/>'), 'نزّل التطبيق الآن')
+    + row('mInstall', ic('<path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/>'), '<span class="mInstallLabel">نزّل التطبيق الآن</span>')
     + '</div>'
     + '<div class="ft"><button type="button" class="lo" id="lo">' + I.out + ' تسجيل الخروج</button><div class="vr">يلا توصيله · مشوارك أسهل، بسعر واضح</div></div>'
     + '</div>';
@@ -446,10 +446,8 @@
   function refreshInstallLabel() {
     try {
       var lbl = window.ylInstallLabel && window.ylInstallLabel();
-      if (lbl) {
-        var el = p.querySelector('#mInstall .tx') || p.querySelector('#mInstall span:last-child, #mInstall b');
-        if (el) el.textContent = lbl;
-      }
+      var el = p.querySelector('#mInstall .mInstallLabel');
+      if (lbl && el) el.textContent = lbl;
     } catch (e) {}
   }
   p.querySelector('#mInstall').onclick = function () { closeMenu(); if (window.ylInstallClick) ylInstallClick(); };
