@@ -90,9 +90,15 @@
  }
  window.ylApplyNewDest=async function(name,ll){
   window.ylChangingDest=false;
+  var en=(window.ylLang==='en');
   var r=await sb.rpc('change_destination',{p_name:name||'',p_lat:ll[0],p_lng:ll[1],p_price:window.tripPrice||null});
-  if(r.error){if(window.toast)toast('ما تغيّرت الوجهة، جرّب كمان مرة');return}
-  if(window.toast)toast('تغيّرت الوجهة. السعر الجديد التقريبي '+Math.round(r.data).toLocaleString('en'));
+  if(r.error){if(window.toast)toast(en?'Destination not changed, try again':'ما تغيّرت الوجهة، جرّب كمان مرة');return}
+  // r.data=null → رحلة بدون وجهة من البداية: السعر بالعداد
+  if(r.data==null){
+    if(window.toast)toast(en?'Destination changed. Fare by meter.':'تغيّرت الوجهة. السعر حسب العداد.');
+  }else{
+    if(window.toast)toast((en?'Destination changed. New approximate fare ':'تغيّرت الوجهة. السعر الجديد التقريبي ')+Math.round(r.data).toLocaleString('en'));
+  }
   if(window.ylPing)ylPing('ride');
   if(window.ylTick)ylTick();
  };
