@@ -5,6 +5,12 @@ permissions:
 
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: 'test = نسخة تجربة برابط لحالها، latest = للناس'
+        type: choice
+        options: [test, latest]
+        default: test
   push:
     tags: ['apk-v*']
 
@@ -93,9 +99,10 @@ jobs:
       - name: Publish to Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: customer-latest
-          name: تطبيق الزبون — آخر نسخة
+          tag_name: customer-${{ inputs.target || 'latest' }}
+          name: تطبيق الزبون — ${{ inputs.target == 'test' && 'نسخة تجربة' || 'آخر نسخة' }}
+          prerelease: ${{ inputs.target == 'test' }}
           files: mobile/android/app/build/outputs/apk/debug/*.apk
-          make_latest: true
+          make_latest: ${{ inputs.target != 'test' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
