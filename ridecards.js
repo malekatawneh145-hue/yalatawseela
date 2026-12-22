@@ -92,7 +92,7 @@
   window.ylChangingDest=false;
   var r=await sb.rpc('change_destination',{p_name:name||'',p_lat:ll[0],p_lng:ll[1],p_price:window.tripPrice||null});
   if(r.error){if(window.toast)toast('ما تغيّرت الوجهة، جرّب كمان مرة');return}
-  if(window.toast)toast('تغيّرت الوجهة ✅ السعر الجديد التقريبي '+Math.round(r.data).toLocaleString('en'));
+  if(window.toast)toast('تغيّرت الوجهة. السعر الجديد التقريبي '+Math.round(r.data).toLocaleString('en'));
   if(window.ylPing)ylPing('ride');
   if(window.ylTick)ylTick();
  };
@@ -102,7 +102,7 @@
   if(window.ylChat&&x.trip_id)ylChat.watch(x.trip_id);
   // صورة الكابتن
   var av=card.querySelector('.yl-av');
-  if(av&&x.avatar&&/^https:\/\//.test(x.avatar)){av.textContent='';var im=el('img');im.alt='صورة الكابتن';im.src=x.avatar;im.onerror=function(){av.textContent='👤'};av.appendChild(im)}
+  if(av&&x.avatar&&/^https:\/\//.test(x.avatar)){av.textContent='';var im=el('img');im.alt='صورة الكابتن';im.src=x.avatar;im.onerror=function(){av.innerHTML=ylIco('user',28)};av.appendChild(im)}
   // السيارة والنمرة
   var n=card.querySelector('.yl-dc .n');
   if(n&&(x.plate||x.car_type)){

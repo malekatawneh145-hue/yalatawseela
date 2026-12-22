@@ -1,8 +1,8 @@
 // شاشة الطلب الشغّال: عم ندوّر على كابتن / الكابتن جاي / وصل / بالرحلة + الإلغاء مع السبب
 (function(){
  var seen=null,carMark=null,lastStatus=null,selfCancel=false,cur=null,timerH=null;
- var TEXT={pending:'عم ندوّر على كابتن',coming:'الكابتن جاي عليك 🚕',arrived:'الكابتن وصل 📍',started:'بلشت الرحلة ▶️',finished:'انتهت الرحلة ✅',cancelled:'انلغى الطلب ❌'};
- var SUB={coming:'الكابتن بالطريق لعندك',arrived:'الكابتن ناطرك بمكانك',started:'رحلة سعيدة 🌿'};
+ var TEXT={pending:'عم ندوّر على كابتن',coming:'الكابتن جاي عليك',arrived:'الكابتن وصل',started:'بلشت الرحلة',finished:'انتهت الرحلة',cancelled:'انلغى الطلب'};
+ var SUB={coming:'الكابتن بالطريق لعندك',arrived:'الكابتن ناطرك بمكانك',started:'رحلة سعيدة'};
 
  var css=document.createElement('style');
  css.textContent=''
@@ -49,18 +49,18 @@
   var r2=el('div','r');r2.append(el('i','s'),el('span',null,x.dest_name||'بدون وجهة'));
   var pr=el('div');pr.style.cssText='text-align:left;flex:none';
   var meter=x.price==null&&x.meter_fare!=null,disc=Number(x.discount)||0;
-  pr.append(el('div','pr',x.price!=null?Math.round(Number(x.price)-disc).toLocaleString('en'):meter?Math.round(Number(x.meter_fare)-disc).toLocaleString('en'):'حسب العداد'),el('div','pm',x.price==null?'🚕 عداد · كاش':'💵 كاش · تقريبي'));
+  pr.append(el('div','pr',x.price!=null?Math.round(Number(x.price)-disc).toLocaleString('en'):meter?Math.round(Number(x.meter_fare)-disc).toLocaleString('en'):'حسب العداد'),el('div','pm',x.price==null?'عداد · كاش':'كاش · تقريبي'));
   var w=el('div');w.style.cssText='display:flex;align-items:center;gap:10px';
   var l=el('div');l.style.cssText='flex:1;min-width:0';l.append(r1,r2);
   w.append(l,pr);b.appendChild(w);
   // العداد لطلبات بدون وجهة (كيلومترات بس)
   if(x.promo_code){
-   var pc=el('div','pm','🎟️ كود '+x.promo_code+(disc?' · وفّرت '+Math.round(disc).toLocaleString('en'):' · الخصم بينحسب آخر الرحلة'));
+   var pc=el('div','pm','كود '+x.promo_code+(disc?' · وفّرت '+Math.round(disc).toLocaleString('en'):' · الخصم بينحسب آخر الرحلة'));
    pc.style.cssText='margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:13px;color:#067647';
    b.appendChild(pc);
   }
   if(meter){
-   var mt=el('div','pm','🚕 العداد: '+Number(x.meter_km||0).toFixed(1)+' كم');
+   var mt=el('div','pm','العداد: '+Number(x.meter_km||0).toFixed(1)+' كم');
    mt.id='ylMeter';mt.style.cssText='margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:13px';
    b.appendChild(mt);
   }
@@ -75,7 +75,7 @@
   card.innerHTML='';clearInterval(timerH);
   if(x.status==='pending'){
    var s=el('div','yl-srch'),rad=el('div','yl-rad');
-   rad.append(el('span'),el('span'),el('span'),el('b',null,'🚕'));
+   rad.append(el('span'),el('span'),el('span'),(function(){var b=el('b');b.innerHTML=ylCarSide(34,'#fff');return b})());
    var tm=el('span','yl-tm',elapsed(x));
    s.append(rad,el('h3',null,'عم ندوّر على كابتن'),el('p',null,'بعتنا طلبك لأقرب الكباتن حواليك'),tm);
    card.append(s,tripBox(x));
@@ -88,11 +88,11 @@
    var nm=el('b',null,x.name);
    if(x.rating!=null){var rt=el('small',null,' ⭐ '+x.rating);rt.style.cssText='color:#C98F00;font-weight:800';nm.appendChild(rt);}
    n.append(nm,el('span',null,(x.car||'').trim()||'-'),el('span',null,SUB[x.status]||''));
-   dc.append(el('div','yl-av','👤'),n);card.appendChild(dc);
+   var av=el('div','yl-av');av.innerHTML=ylIco('user',28);dc.append(av,n);card.appendChild(dc);
    var ph=String(x.phone||'').replace(/\D/g,'');
    if(ph){var a=el('div','yl-acts');
-    var call=el('a',null,'📞 اتصال');call.href='tel:'+ph;
-    var wa=el('a','wa','💬 واتساب');wa.href='https://wa.me/'+ph.replace(/^00/,'').replace(/^0/,'963');wa.target='_blank';wa.rel='noopener';
+    var call=el('a',null,'اتصال');call.href='tel:'+ph;
+    var wa=el('a','wa','واتساب');wa.href='https://wa.me/'+ph.replace(/^00/,'').replace(/^0/,'963');wa.target='_blank';wa.rel='noopener';
     a.append(call,wa);card.appendChild(a);}
   }
   card.appendChild(tripBox(x));
@@ -143,7 +143,7 @@
     return;
    }
    closeCx();
-   if(window.toast)toast('انلغى طلبك ✅');
+   if(window.toast)toast('انلغى طلبك');
    tick();
   };
   cx.style.display='flex';
@@ -166,12 +166,13 @@
  }
 
  function carIcon(){
-  return L.divIcon({className:'',iconSize:[36,36],iconAnchor:[18,18],html:'<div style="font-size:30px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))">🚕</div>'});
+  return L.divIcon({className:'',iconSize:[64,64],iconAnchor:[32,32],html:ylCarTop});
  }
  function showCar(x){
   var on=x.drv_lat!=null&&x.drv_lng!=null&&window.map;
   if(!on){if(carMark){cancelAnimationFrame(carMark._a);map.removeLayer(carMark);carMark=null}return}
   var ll=[+x.drv_lat,+x.drv_lng];
+  if(carMark)ylCarTurn(carMark,ll);
   if(carMark){ // حركة ناعمة بين الموقعين بدل القفزة
    var f=carMark.getLatLng(),t0=performance.now(),dur=1200;
    if(Math.abs(f.lat-ll[0])+Math.abs(f.lng-ll[1])>0.02||document.hidden)carMark.setLatLng(ll);

@@ -40,7 +40,7 @@
     window._ylDestM=dest; // للتحكم من وضع التعديل
     dest.off('click').on('click',function(){ if(!window.ylEditMode.active) window.ylStartEdit('dest'); });
     window.destLatLng=[lat,lng];
-    if($('msg'))$('msg').textContent='تم تحديد الوجهة ✅';
+    if($('msg'))$('msg').textContent='';
     updatePriceUI();
     // تغيير الوجهة وهو بالرحلة
     if(window.ylChangingDest&&window.activeRide&&window.ylApplyNewDest){
@@ -100,11 +100,11 @@
     wrap.innerHTML=''
       +'<button type="button" id="tierCar" style="display:none"></button>'
       +'<button type="button" id="tierEco" class="yl-opt">'
-      +'  <span class="yl-opt-ic">🚕</span>'
+      +'  <span class="yl-opt-ic">'+ylCarSide(52,'#0B5D2E')+'</span>'
       +'  <span class="yl-opt-tx"><b>اقتصادي</b><small id="ylEta">سيارة لـ 4 ركاب</small></span>'
-      +'  <b class="yl-opt-pr" id="ylFareVal">200</b>'
+      +'  <b class="yl-opt-pr" id="ylFareVal"></b>'
       +'</button>'
-      +'<div class="yl-pay"><span>💵</span><b>كاش · تقريبي</b><small>بالليرة السورية الجديدة · للكابتن مباشرة</small></div>';
+      +'<div class="yl-pay">'+ylIco('cash')+'<b>كاش للكابتن</b><small>بالليرة السورية الجديدة</small></div>';
 
     if(goBtn&&goBtn.parentNode===quick){
       quick.insertBefore(wrap,goBtn);
@@ -240,7 +240,10 @@
     if(!silent&&$('msg'))$('msg').textContent='جاري تحديد موقعك...';
     navigator.geolocation.getCurrentPosition(function(p){
       var ll=[p.coords.latitude,p.coords.longitude];
-      if(window.map){if(!locateMe.done&&window.map.flyTo)window.map.flyTo(ll,16,{duration:1.2});else window.map.setView(ll,16);locateMe.done=1;}
+      if(window.map&&!(silent&&window.activeRide)){ // برحلة: الخريطة على السيارة والزبون (status.js)
+        // مكانه بنص الجزء اللي مبيّن من الخريطة، مش تحت لوحة "وين رايح؟"
+        var hm=document.getElementById('ylHome'),hh=hm?hm.getBoundingClientRect().height:0,mm=window.map,ct=hh?mm.unproject(mm.project(ll,16).add([0,(hh-60)/2]),16):ll;
+        if(!locateMe.done&&mm.flyTo)mm.flyTo(ct,16,{duration:1.2});else mm.setView(ct,16);locateMe.done=1;}
       window.setPick(ll);
       var pickEl=$('pickupInput');
       if(pickEl&&!pickEl.value){
@@ -772,8 +775,8 @@ function applyTierAndFare(tier){
 
   var rawFare = getBaseSyrianFare();
   var finalFare = chosen === 'standard'
-    ? Math.max(200, Math.round(rawFare * (Number(window.tierMultiplier) || 1.3)))
-    : Math.max(200, Math.round(rawFare));
+    ? Math.round(rawFare * (Number(window.tierMultiplier) || 1.3))
+    : Math.round(rawFare); // الحد الأدنى من الإعدادات انحسب جوّا getBaseSyrianFare
 
   window.tripPrice = finalFare;
 

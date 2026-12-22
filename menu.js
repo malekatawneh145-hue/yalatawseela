@@ -197,7 +197,7 @@
     var r = await sb.rpc('my_customer_trips');
     l.innerHTML = '';
     if (r.error) { l.textContent = 'ما قدرنا نجيب الرحلات'; return; }
-    var stx = { pending: 'بانتظار كابتن', accepted: 'مقبول', coming: 'الكابتن جاي', arrived: 'الكابتن وصل', started: 'بالرحلة', finished: 'منتهية ✅', cancelled: 'ملغاة ❌' };
+    var stx = { pending: 'بانتظار كابتن', accepted: 'مقبول', coming: 'الكابتن جاي', arrived: 'الكابتن وصل', started: 'بالرحلة', finished: 'منتهية', cancelled: 'ملغاة' };
     (r.data || []).forEach(function (t) {
       var c = el('div', 'yl-cd');
       var top = el('div'); top.style.cssText = 'display:flex;justify-content:space-between;gap:8px;font-weight:800';
@@ -242,18 +242,18 @@
   function drawPlaces() {
     var saved = {}; try { saved = JSON.parse(localStorage.getItem('yl_saved') || '{}'); } catch (e) {}
     pl.body.innerHTML = '';
-    [['home', '🏠', 'البيت'], ['work', '💼', 'الشغل']].forEach(function (x) {
+    [['home', 'home', 'البيت'], ['work', 'work', 'الشغل']].forEach(function (x) {
       var c = el('div', 'yl-cd'); c.style.cssText += ';display:flex;align-items:center;gap:12px';
-      var ico = el('span', null, x[1]); ico.style.fontSize = '26px';
+      var ico = el('span'); ico.innerHTML = ylIco(x[1], 26); ico.style.color = 'var(--brand)';
       var tx = el('div'); tx.style.flex = '1';
-      var t1 = el('b', null, x[2]), t2 = el('div', null, saved[x[0]] ? 'محفوظ ✅' : 'مش محفوظ لسا');
+      var t1 = el('b', null, x[2]), t2 = el('div', null, saved[x[0]] ? 'محفوظ' : 'مش محفوظ لسا');
       t2.style.cssText = 'color:var(--muted);font-size:14px'; tx.append(t1, t2);
       var set = el('button', 'yl-bt g', saved[x[0]] ? 'تغيير' : 'حدّده'); set.style.cssText = 'width:auto;padding:8px 14px;font-size:14px';
       set.onclick = function () { pl.close(); setTimeout(function () { if (window.savePlaceOnMap) savePlaceOnMap(x[0]); }, 150); };
       c.append(ico, tx, set);
       if (saved[x[0]]) {
         var del = el('button', 'yl-bt g', '✕'); del.style.cssText = 'width:auto;padding:8px 12px;font-size:14px';
-        del.onclick = function () { delete saved[x[0]]; try { localStorage.setItem('yl_saved', JSON.stringify(saved)); } catch (e) {} if (window.forgetPlace) forgetPlace(x[0]); drawPlaces(); };
+        del.onclick = function () { delete saved[x[0]]; try { localStorage.setItem('yl_saved', JSON.stringify(saved)); } catch (e) {} if (window.forgetPlace) forgetPlace(x[0]); drawPlaces(); if (window.ylHomeDraw) ylHomeDraw(); };
         c.appendChild(del);
       }
       pl.body.appendChild(c);
@@ -261,7 +261,7 @@
     var names = {}; try { names = JSON.parse(localStorage.getItem('yl_saved_names') || '{}'); } catch (e) {}
     Object.keys(saved).filter(function (k) { return k.indexOf('fav_') === 0 && saved[k]; }).forEach(function (k) {
       var c = el('div', 'yl-cd'); c.style.cssText += ';display:flex;align-items:center;gap:12px';
-      var ico = el('span', null, '⭐'); ico.style.fontSize = '26px';
+      var ico = el('span'); ico.innerHTML = ylIco('star', 26); ico.style.color = 'var(--brand)';
       var tx = el('b', null, names[k] || 'مكان'); tx.style.flex = '1';
       var del = el('button', 'yl-bt g', '✕'); del.style.cssText = 'width:auto;padding:8px 12px;font-size:14px'; del.setAttribute('aria-label', 'احذف ' + (names[k] || 'المكان'));
       del.onclick = function () { delete saved[k]; try { localStorage.setItem('yl_saved', JSON.stringify(saved)); } catch (e) {} if (window.forgetPlace) forgetPlace(k); drawPlaces(); };
@@ -303,7 +303,7 @@
       x.append(t, u); b.appendChild(x);
     }
     if (d.welcome) codeCard('كود الترحيب تبعك', d.welcome);
-    (d.rewards || []).forEach(function (w) { if (!w.used) codeCard('مكافأة دعوة 🎁', w.code); });
+    (d.rewards || []).forEach(function (w) { if (!w.used) codeCard('مكافأة دعوة', w.code); });
     if (!d.welcome) {
       var f = el('div', 'yl-cd'); f.appendChild(el('b', null, 'عندك كود من صاحبك؟'));
       var i = document.createElement('input'); i.maxLength = 10; i.placeholder = 'اكتب الكود'; i.setAttribute('aria-label', 'كود الدعوة');
@@ -350,9 +350,9 @@
       go.disabled = false;
       if (r.error) { er.textContent = /too_many/.test(r.error.message) ? 'بعتت شكاوي كثير اليوم، تواصل مع خدمة العملاء' : 'ما انبعتت، جرّب كمان مرة'; return; }
       b.innerHTML = '';
-      var ok = el('div', 'yl-cd', 'وصلتنا رسالتك ✅ رقمها ' + r.data + '. رح نتواصل معك بأقرب وقت.'); b.appendChild(ok);
+      var ok = el('div', 'yl-cd', 'وصلتنا رسالتك، رقمها ' + r.data + '. رح نتواصل معك بأقرب وقت.'); b.appendChild(ok);
       var mine = await sb.from('complaints').select('id,kind,status,admin_note,at').order('at', { ascending: false }).limit(10);
-      (mine.data || []).forEach(function (c) { var d = el('div', 'yl-cd', '#' + c.id + ' · ' + c.kind + ' · ' + (c.status === 'closed' ? 'انحلّت ✅' : 'عم نشتغل عليها') + (c.admin_note ? '\nرد الإدارة: ' + c.admin_note : '')); d.style.whiteSpace = 'pre-line'; b.appendChild(d); });
+      (mine.data || []).forEach(function (c) { var d = el('div', 'yl-cd', '#' + c.id + ' · ' + c.kind + ' · ' + (c.status === 'closed' ? 'انحلّت' : 'عم نشتغل عليها') + (c.admin_note ? '\nرد الإدارة: ' + c.admin_note : '')); d.style.whiteSpace = 'pre-line'; b.appendChild(d); });
     };
   };
 
@@ -434,7 +434,7 @@
 
   // عن التطبيق
   var ab = page('about', 'عن يلا توصيله');
-  ab.body.innerHTML = '<div style="text-align:center;margin:10px 0 18px"><span class="yl-logo">🚕</span><b style="font-size:20px">يلا توصيله</b><div style="color:var(--muted)">مشوارك أسهل، بسعر واضح</div></div>'
+  ab.body.innerHTML = '<div style="text-align:center;margin:10px 0 18px"><img class="yl-logo" src="icon-192.png" alt="" style="object-fit:cover"><b style="font-size:20px">يلا توصيله</b><div style="color:var(--muted)">مشوارك أسهل، بسعر واضح</div></div>'
     + '<div class="yl-cd"><b>كيف بينحسب السعر؟</b><br>بتشوف السعر قبل ما تطلب، وبينحسب حسب طول الطريق. الدفع كاش للكابتن مباشرة.</div>'
     + '<div class="yl-cd"><b>الأمان</b><br>بتشوف اسم الكابتن ونوع سيارته، وبتقدر تتصل فيه أو تحكيه واتساب من شاشة الرحلة.</div>'
     + '<div style="text-align:center;color:var(--muted);font-size:12px;margin:0 0 10px">الخرائط وأسماء الأماكن: © مساهمو OpenStreetMap</div>'

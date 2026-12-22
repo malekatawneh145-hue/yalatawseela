@@ -25,8 +25,10 @@ var FARE={opening_fee:140,min_fare:200,free_km:2,per_km:140}; function calcFare(
   function show(km,min,ln,approx){
    var fare=calcFare(km);window.routeFare={key:key,price:fare};window.tripPrice=fare;window.tripKey=key;var fv=document.getElementById('ylFareVal');if(fv&&window.noDestination!==true)fv.textContent=fare.toLocaleString('en');
    line=ln.addTo(map);
-   map.fitBounds(line.getBounds(),{padding:[60,60]});
-   info.textContent='🛣️ '+(approx?'حوالي ':'')+km.toFixed(1)+' كم  ·  ⏱️ '+(window.fmtMin?fmtMin(min):Math.round(min)+' دقيقة');var eta=document.getElementById('ylEta');if(eta)eta.textContent='سيارة لـ 4 ركاب · '+(window.fmtMin?fmtMin(min,1):Math.round(min)+' د');
+   // الطريق كله فوق اللوحة، مش تحتها
+   document.body.classList.add('has-dest');var sh=document.getElementById('sheet').offsetHeight||380,top=document.getElementById('top').offsetHeight||56;
+   map.fitBounds(line.getBounds(),{paddingTopLeft:[44,top+56],paddingBottomRight:[44,Math.min(sh+18,innerHeight-top-190)],maxZoom:16});
+   info.textContent=(approx?'حوالي ':'')+km.toFixed(1)+' كم · '+(window.fmtMin?fmtMin(min):Math.round(min)+' دقيقة');var eta=document.getElementById('ylEta');if(eta)eta.textContent='سيارة لـ 4 ركاب · '+(window.fmtMin?fmtMin(min,1):Math.round(min)+' د');
   }
  },1000);
 })();

@@ -4,8 +4,8 @@
  var X=window.orderExtras={passengers:1,bags:0,note:'',rider_name:'',rider_phone:''};
  var css=document.createElement('style');
  css.textContent='#ylEx{margin:0 0 8px;font-family:Cairo,sans-serif}body.ride-on #ylEx{display:none}'+
-  '#ylEx>button{width:100%;display:flex;align-items:center;gap:8px;background:none;border:0;border-radius:0;padding:4px 0;font:700 14px Cairo,sans-serif;color:var(--brand,#0B5D2E);cursor:pointer;text-align:right}'+
-  '#ylEx>button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ylEx>button i{font-style:normal;color:var(--brand,#0B5D2E)}'+
+  '#ylEx>button{width:100%;display:flex;align-items:center;gap:8px;background:none;border:0;border-radius:0;padding:4px 0;min-height:40px;font:700 14px Cairo,sans-serif;color:var(--brand,#0B5D2E);cursor:pointer;text-align:right}'+
+  '#ylEx>button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ylEx>button i{font-style:normal;display:grid;color:var(--brand,#0B5D2E)}'+
   '.ylSh{position:fixed;inset:0;z-index:100002;background:rgba(10,40,20,.35);display:flex;align-items:flex-end;justify-content:center;font-family:Cairo,sans-serif;direction:rtl}'+
   '.ylSh .c{background:#fff;width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;animation:ylShIn .22s ease-out}'+
   '@keyframes ylShIn{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}'+
@@ -28,7 +28,7 @@
   return t.length?t.join(' · '):'ملاحظة للكابتن أو طلب لشخص ثاني';
  }
  function paint(){box.innerHTML='';var b=document.createElement('button');b.type='button';b.setAttribute('aria-label',summary());
-  var i=document.createElement('i');i.textContent='✎';var s=document.createElement('span');s.textContent=summary();b.append(i,s);b.onclick=open;box.appendChild(b);}
+  var i=document.createElement('i');i.innerHTML=ylIco('note',20);var s=document.createElement('span');s.textContent=summary();b.append(i,s);b.onclick=open;box.appendChild(b);}
  window.ylSheet=function(title){
   var w=document.createElement('div');w.className='ylSh';w.setAttribute('role','dialog');w.setAttribute('aria-label',title);
   var c=document.createElement('div');c.className='c';var h=document.createElement('h3');h.textContent=title;c.appendChild(h);w.appendChild(c);
