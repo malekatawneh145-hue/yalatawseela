@@ -1,5 +1,5 @@
--- 🧪 rollback لـ_staging_change_destination_fare_floor.sql
--- يرجّع change_destination للمنطق القديم (قبل تصليح الثغرة).
+-- 🧪 rollback للملف _staging_change_destination_optA.sql
+-- يرجّع change_destination للنسخة الأصلية (قبل الخيار A).
 
 create or replace function public.change_destination(p_name text, p_lat double precision, p_lng double precision, p_price numeric default null)
 returns numeric language plpgsql security definer set search_path to 'public' as $$
@@ -18,3 +18,9 @@ begin
   where id = v_order;
   return v_price;
 end $$;
+
+-- ============================================================
+-- تأكد الـrollback نجح:
+-- select pg_get_functiondef('public.change_destination'::regproc);
+-- (لا يحتوي "خيار A" ولا "est_price")
+-- ============================================================
