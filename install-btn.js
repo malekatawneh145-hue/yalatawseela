@@ -89,27 +89,29 @@
     return false;
   }
 
-  // نسخة الموقع: خاتم Last-Modified / ETag من index.html
-  async function fetchSiteStamp() {
+  // أرقام ?v= من سكربتات/تصاميم الصفحة (نفس أسلوب netbar.js)
+  function vers(t) { var o = {}; (String(t).match(/[\w.-]+\.(?:js|css|webp|png)\?v=[\w]+/g) || []).forEach(function (x) { var i = x.indexOf('?v='); o[x.slice(0, i)] = x.slice(i + 3); }); return o; }
+  function isNewer(srv, mine) { for (var k in srv) if (mine[k] != null && mine[k] !== srv[k]) return true; return false; }
+  async function fetchSiteHtml() {
+    if (!navigator.onLine) return null;
     try {
-      var r = await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store', method: 'HEAD' });
-      return r.headers.get('etag') || r.headers.get('last-modified') || null;
+      var r = await fetch(location.pathname + '?u=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) return null;
+      return await r.text();
     } catch (e) { return null; }
   }
-  function mySiteStamp() { try { return localStorage.getItem('yl_site_stamp'); } catch (e) { return null; } }
-  function setSiteStamp(s) { try { if (s) localStorage.setItem('yl_site_stamp', s); } catch (e) {} }
 
   // حالة التحديث (نسخة مُثبّتة أصلاً)
   async function updateFlow() {
-    var mine = apkVersion();
-    var j = await fetchApk();
-    var siteStamp = await fetchSiteStamp();
-    var cur = mySiteStamp();
-    var siteChanged = siteStamp && cur && siteStamp !== cur;
-    if (!siteStamp && !cur) setSiteStamp(siteStamp);
+    // نتحقق من الإنترنت أول
+    if (!navigator.onLine) {
+      return openDialog('التحديث', '<p style="font:700 15px Cairo,sans-serif;line-height:1.7">⚠️ ' + T('ما في اتصال بالنت. تأكد من النت وجرّب كمان.') + '</p>');
+    }
 
     // APK جديد؟
-    if (mine && j && j.v > mine) {
+    var mineApk = apkVersion();
+    var j = await fetchApk();
+    if (mineApk && j && j.v > mineApk) {
       var body = openDialog('حدّث التطبيق الآن', '');
       body.innerHTML = '<p style="font:700 15px Cairo,sans-serif;line-height:1.7">'
         + T('في نسخة جديدة متوفرة. نزّلها وثبّتها فوق القديمة.') + '</p>'
@@ -117,29 +119,33 @@
       return;
     }
 
-    // محتوى الموقع تغيّر؟ (sw cache أو browser cache قديمة)
-    if (siteChanged) {
-      var b2 = openDialog('حدّث التطبيق الآن', '');
-      b2.innerHTML = '<p style="font:700 15px Cairo,sans-serif;line-height:1.7">'
-        + T('في محتوى جديد. منحدّثه هلّق.') + '</p>'
-        + '<button class="yl-ib-reload" style="display:block;width:100%;background:#0B5D2E;color:#fff;padding:14px;border:0;border-radius:14px;font:800 16px Cairo,sans-serif;cursor:pointer;margin-top:10px">' + T('حدّث الآن') + '</button>';
-      b2.querySelector('.yl-ib-reload').onclick = async function () {
-        this.disabled = true; this.textContent = T('عم يحدّث...');
-        try {
-          if ('serviceWorker' in navigator) {
-            var regs = await navigator.serviceWorker.getRegistrations();
-            await Promise.all(regs.map(function (r) { return r.unregister().catch(function () {}); }));
-          }
-          if (window.caches) { var names = await caches.keys(); await Promise.all(names.map(function (n) { return caches.delete(n); })); }
-        } catch (e) {}
-        setSiteStamp(siteStamp);
-        location.reload();
-      };
-      return;
+    // فحص ملفات الموقع (?v= من index.html)
+    var html = await fetchSiteHtml();
+    if (!html) {
+      return openDialog('التحديث', '<p style="font:700 15px Cairo,sans-serif;line-height:1.7">⚠️ ' + T('ما قدرنا نفحص التحديث هلأ. تأكد من النت وجرّب كمان.') + '</p>');
+    }
+    var mine = vers(document.documentElement.outerHTML);
+    var srv = vers(html);
+    if (!isNewer(srv, mine)) {
+      return openDialog('التحديث', '<p style="font:700 15px Cairo,sans-serif;line-height:1.7">✅ ' + T('عندك آخر نسخة.') + '</p>');
     }
 
-    // ولا نسخة جديدة
-    openDialog('التحديث', '<p style="font:700 15px Cairo,sans-serif;line-height:1.7">✅ ' + T('عندك آخر نسخة.') + '</p>');
+    // في نسخة جديدة
+    var b2 = openDialog('حدّث التطبيق الآن', '');
+    b2.innerHTML = '<p style="font:700 15px Cairo,sans-serif;line-height:1.7">'
+      + T('في محتوى جديد. منحدّثه هلّق.') + '</p>'
+      + '<button class="yl-ib-reload" style="display:block;width:100%;background:#0B5D2E;color:#fff;padding:14px;border:0;border-radius:14px;font:800 16px Cairo,sans-serif;cursor:pointer;margin-top:10px">' + T('حدّث الآن') + '</button>';
+    b2.querySelector('.yl-ib-reload').onclick = async function () {
+      this.disabled = true; this.textContent = T('عم يحدّث...');
+      try {
+        if ('serviceWorker' in navigator) {
+          var regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(function (r) { return r.unregister().catch(function () {}); }));
+        }
+        if (window.caches) { var names = await caches.keys(); await Promise.all(names.map(function (n) { return caches.delete(n); })); }
+      } catch (e) {}
+      location.reload();
+    };
   }
 
   // حالة التنزيل (ما بعد ثبّت)
