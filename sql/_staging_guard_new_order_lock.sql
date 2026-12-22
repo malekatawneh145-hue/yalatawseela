@@ -1,24 +1,16 @@
--- 🧪 قفل الطلبات المتوازية لـguard_new_order
--- ⚠️ ملف تحضير فقط. **لا يُنفّذ على أي قاعدة** قبل:
---     1. نسخة احتياطية
---     2. موافقة صاحب المشروع المكتوبة
---     3. مراجعة خبير المقارنة
--- تذكير: staging عندنا بنفس قاعدة الإنتاج → التطبيق = تطبيق فوري على الحقيقي.
+-- 🧪 ملف تحضير فقط — **لا يُنفّذ على أي قاعدة** قبل:
+--     1. تجربة محلية من خبير المقارنة
+--     2. موافقة صاحب المشروع
+-- تذكير: staging عندنا بنفس قاعدة الإنتاج.
 --
--- 🎯 الهدف:
---     زبون يرسل 4 طلبات متوازية (race condition) → الفحوصات الحالية تمر لكلهم
---     لأنها تحدث قبل أي commit. الكابتن يرى 4 طلبات لنفس الزبون.
+-- 🔴 ثغرة: زبون يرسل 4 طلبات متوازية (مع race condition) → الفحوصات الحالية
+--     (active_order، too_many_orders) تمر لكل الطلبات لأنها تحدث قبل أي commit.
+--     النتيجة: الكابتن يرى 4 طلبات لنفس الزبون، ينفذ واحد، 3 يبقوا pending.
 --
--- 🔒 الحل:
---     pg_advisory_xact_lock(hashtext(new.customer_id::text)) **بأول الفحوصات**
---     من 4 طلبات متوازية بـnew.customer_id نفسه، ينجح واحد فقط.
---     الـlock مفيد بـtransaction فقط (xact)، فما يترك آثار جانبية.
-
--- ============================================================
--- النسخة الاحتياطية — نفّذ هذا أولاً قبل أي تغيير:
--- ============================================================
--- select pg_get_functiondef('public.guard_new_order'::regproc);
--- (احفظ المخرَج بملف محلي لو احتجت rollback يدوي)
+-- 🎯 الحل التقني (من مراجع المقارنة):
+--     • pg_advisory_xact_lock(hashtext(new.customer_id::text)) **فوق كل الفحوصات**
+--     • من 4 طلبات متوازية بـnew.customer_id نفسه، ينجح واحد فقط (الباقي ينتظر ثم يفشل بـactive_order)
+--     • الـlock مفيد بـtransaction فقط (xact)، فما يترك آثار جانبية
 
 create or replace function public.guard_new_order()
 returns trigger language plpgsql set search_path to 'public' as $$
@@ -26,8 +18,8 @@ declare v_floor numeric;
 begin
   if current_user not in ('authenticated', 'anon') then return new; end if;
 
-  -- 🔒 القفل بـper-customer، فوق أي فحص. من 4 طلبات متوازية ينجح واحد فقط.
-  perform pg_advisory_xact_lock(hashtext(new.customer_id::text));
+  -- 🔒 قفل بـper-customer، فوق أي فحص: من 4 طلبات متوازية ينجح واحد فقط
+  perform pg_advisory_xact_lock(hashtext('order:' || new.customer_id::text));
 
   new.created_at := now();
   if exists (select 1 from customers where id = new.customer_id and blocked) then
@@ -65,24 +57,3 @@ begin
   new.est_price := new.price;
   return new;
 end $$;
-
--- ============================================================
--- خطوات التأكد بعد التطبيق:
--- ============================================================
---
--- ١) تأكد النسخة اتحدّثت:
--- select pg_get_functiondef('public.guard_new_order'::regproc);
--- (يجب يحتوي "pg_advisory_xact_lock")
---
--- ٢) تجربة متوازية — نفّذ هاد بـclient scripting:
---    فتح 4 اتصالات متوازية يحاولوا insert order لنفس الـcustomer_id
---    المتوقّع: ينجح طلب واحد، الـ3 الباقيين يفشلوا بـactive_order
---    مثال بـpsql بـ4 terminals:
---      BEGIN; INSERT INTO orders (customer_id, ...) VALUES (?, ...); COMMIT;
---
--- ٣) اختبار regression — تأكد الطلبات العادية بتشتغل:
---    - عميل جديد: ينشئ طلب → ينجح
---    - عميل عنده طلب pending: محاولة ثانية → يفشل بـactive_order (طبيعي)
---
--- ٤) حالة طارئة — إذا ظهر خطأ:
---    شغّل _staging_guard_new_order_lock_rollback.sql فوراً
