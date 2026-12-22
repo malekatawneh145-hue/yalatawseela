@@ -62,6 +62,7 @@
     + row('mHelp', I.help, 'خدمة العملاء')
     + row('mSettings', I.gear, 'الإعدادات')
     + row('mAbout', I.info, 'عن يلا توصيله')
+    + row('mInstall', ic('<path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/>'), 'نزّل التطبيق الآن')
     + '</div>'
     + '<div class="ft"><button type="button" class="lo" id="lo">' + I.out + ' تسجيل الخروج</button><div class="vr">يلا توصيله · مشوارك أسهل، بسعر واضح</div></div>'
     + '</div>';
@@ -440,6 +441,21 @@
     + '<div style="text-align:center;color:var(--muted);font-size:12px;margin:0 0 10px">الخرائط وأسماء الأماكن: © مساهمو OpenStreetMap</div>'
     + '<a class="yl-bt g" href="terms.html" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box">شروط الاستخدام والخصوصية</a>';
   p.querySelector('#mAbout').onclick = ab.open;
+
+  // زر "نزّل التطبيق الآن / حدّث الآن"
+  function refreshInstallLabel() {
+    try {
+      var lbl = window.ylInstallLabel && window.ylInstallLabel();
+      if (lbl) {
+        var el = p.querySelector('#mInstall .tx') || p.querySelector('#mInstall span:last-child, #mInstall b');
+        if (el) el.textContent = lbl;
+      }
+    } catch (e) {}
+  }
+  p.querySelector('#mInstall').onclick = function () { closeMenu(); if (window.ylInstallClick) ylInstallClick(); };
+  // تحديث التسمية (نزّل vs حدّث) عند فتح القائمة
+  var btn = document.querySelector('#mb');
+  if (btn) btn.addEventListener('click', function () { setTimeout(refreshInstallLabel, 0); });
 
   // خروج أو حذف حساب: منمسح الأماكن المحفوظة من الموبايل (ما تروح لحساب تاني يفوت بعدين)
   function wipeLocal() { ['yl_saved', 'yl_saved_names', 'yl_recent', 'yl_pn'].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); }
