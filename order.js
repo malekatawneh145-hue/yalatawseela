@@ -1,5 +1,5 @@
 (function(){
- var btn=[].slice.call(document.querySelectorAll('button')).find(function(b){return b.textContent.trim()==='اطلب سيارة'});
+ var btn=document.getElementById('go');
  if(!btn)return;
  function say(t){document.getElementById('msg').textContent=t}
  function ll(x){return Array.isArray(x)?{lat:+x[0],lng:+x[1]}:{lat:+x.lat,lng:+x.lng}}
