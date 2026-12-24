@@ -1,5 +1,8 @@
 (function(){
-var FARE={opening_fee:140,min_fare:200,free_km:2,per_km:140}; function calcFare(km){var x=FARE.opening_fee+Math.max(0,km-FARE.free_km)*FARE.per_km;return Math.round(Math.max(x,FARE.min_fare));} if(typeof sb!=="undefined"){sb.from("fare_settings").select("*").eq("id",1).single().then(function(r){if(r.data)FARE=r.data;});}
+window.FARE=null; window.FARE_LOADED=false;
+function calcFare(km){if(!window.FARE)return null; var F=window.FARE; var x=F.opening_fee+Math.max(0,km-F.free_km)*F.per_km; return Math.round(Math.max(x,F.min_fare));}
+// تحميل الأسعار من fare_settings مع إعادة محاولة (1.5ث → 10ث)، مهلة 8ث لكل محاولة، وتحديث كل 5 دقايق بعد النجاح
+(function(){var delay=1500,prev='';function load(){if(typeof sb==="undefined"){setTimeout(load,delay);return}var done=false; var tm=setTimeout(function(){if(done)return;done=true;delay=Math.min(delay*1.5,10000);setTimeout(load,delay)},8000); sb.from("fare_settings").select("*").eq("id",1).single().then(function(r){if(done)return;done=true;clearTimeout(tm);if(r&&r.data){var cur=JSON.stringify(r.data);window.FARE=r.data;window.FARE_LOADED=true;if(cur!==prev){last='';prev=cur;}delay=1500;setTimeout(load,300000)}else{delay=Math.min(delay*1.5,10000);setTimeout(load,delay)}}).catch(function(){if(done)return;done=true;clearTimeout(tm);delay=Math.min(delay*1.5,10000);setTimeout(load,delay)})}load();})();
  var info=document.createElement('div');
  info.id='ylInfo';
  var m=document.getElementById('msg');m.parentNode.insertBefore(info,m.nextSibling);
@@ -23,7 +26,9 @@ var FARE={opening_fee:140,min_fare:200,free_km:2,per_km:140}; function calcFare(
    show(km,km/25*60+3,L.polyline([A,B],{color:'#0B5D2E',weight:4,dashArray:'8 8'}),true);
   });
   function show(km,min,ln,approx){
-   var fare=calcFare(km);window.routeFare={key:key,price:fare};window.tripPrice=fare;window.tripKey=key;var fv=document.getElementById('ylFareVal');if(fv&&window.noDestination!==true)fv.textContent=fare.toLocaleString('en');
+   var fare=calcFare(km);
+   if(fare==null){window.routeFare=null;window.tripPrice=null;window.tripKey=null;var fvl=document.getElementById('ylFareVal');if(fvl&&window.noDestination!==true)fvl.textContent='عم نحسب السعر';}
+   else{window.routeFare={key:key,price:fare};window.tripPrice=fare;window.tripKey=key;var fv=document.getElementById('ylFareVal');if(fv&&window.noDestination!==true)fv.textContent=fare.toLocaleString('en');}
    line=ln.addTo(map);
    // الطريق كله فوق اللوحة، مش تحتها
    document.body.classList.add('has-dest');var sh=document.getElementById('sheet').offsetHeight||380,top=document.getElementById('top').offsetHeight||56;

@@ -54,17 +54,29 @@
   // زر الرجوع تبع الموبايل: بيسكّر آخر شي انفتح (نافذة، قائمة، صفحة، تبويب).
   // بالشاشة الرئيسية ما بيطلع من التطبيق من أول كبسة: "اكبس رجوع كمان مرة لتطلع"
   if (!window.Back) {
-    var stack = [], skip = 0, byBack = false, needGuard = false, gT = null;
+    var stack = [], skip = 0, byBack = false, needGuard = false, gT = null, backT = null;
     function guard() { needGuard = false; try { history.pushState({ ylRoot: 1 }, ''); } catch (e) {} }
     window.Back = {
-      push: function (name, close) { if (needGuard) { clearTimeout(gT); guard(); } stack.push({ n: name, c: close }); history.pushState({ yl: 1 }, ''); },
+      push: function (name, close) {
+        if (needGuard) { clearTimeout(gT); guard(); }
+        stack.push({ n: name, c: close });
+        // ❗ إصلاح: لو في history.back() مؤجَّلة (pop أخير)، ألغيها — الرجوع والـpush المتتابعين كانوا يطلعوا من التطبيق
+        if (backT) { clearTimeout(backT); backT = null; return; }
+        history.pushState({ yl: 1 }, '');
+      },
       swap: function (oldName, name, close) {
         for (var i = stack.length - 1; i >= 0; i--) if (stack[i].n === oldName) { stack[i] = { n: name, c: close }; return; }
         this.push(name, close);
       },
       pop: function (name) {
         if (byBack) return;
-        for (var i = stack.length - 1; i >= 0; i--) if (stack[i].n === name) { stack.splice(i, 1); skip++; history.back(); return; }
+        for (var i = stack.length - 1; i >= 0; i--) if (stack[i].n === name) {
+          stack.splice(i, 1);
+          // ❗ إصلاح: pop متتابع كان يطلع من التطبيق لأن history.back() يتأخر
+          if (backT) { clearTimeout(backT); skip++; history.back(); }
+          backT = setTimeout(function () { backT = null; skip++; history.back(); }, 0);
+          return;
+        }
       },
       popAll: function (names) {
         if (byBack) return;

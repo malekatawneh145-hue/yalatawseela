@@ -69,7 +69,7 @@ jobs:
           import re
           p='android/app/src/main/AndroidManifest.xml'
           s=open(p).read()
-          perms=['android.permission.CAMERA','android.permission.RECORD_AUDIO',
+          perms=['android.permission.CAMERA',
                  'android.permission.ACCESS_FINE_LOCATION','android.permission.ACCESS_COARSE_LOCATION',
                  'android.permission.READ_EXTERNAL_STORAGE','android.permission.WRITE_EXTERNAL_STORAGE',
                  'android.permission.READ_MEDIA_IMAGES','android.permission.POST_NOTIFICATIONS',
@@ -77,27 +77,53 @@ jobs:
           lines=''.join(f'    <uses-permission android:name="{x}"/>\n' for x in perms if x not in s)
           feats='<uses-feature android:name="android.hardware.camera" android:required="false"/>\n    '
           s=re.sub(r'(<manifest[^>]*>\s*)',r'\1'+lines+'    '+feats,s,count=1)
+          s=s.replace('android:allowBackup="true"','android:allowBackup="false"')
           open(p,'w').write(s)
           PY
           sed -i 's|<string name="app_name">.*</string>|<string name="app_name">Yalla Tawseela</string>|' android/app/src/main/res/values/strings.xml || true
           sed -i 's|<string name="title_activity_main">.*</string>|<string name="title_activity_main">Yalla Tawseela</string>|' android/app/src/main/res/values/strings.xml || true
 
-      - name: Build debug APK
+
+      - name: Release signing (same certificate)
+        working-directory: mobile
+        run: |
+          cat >> android/app/build.gradle <<'EOF'
+
+          // توقيع الإصدار بنفس مفتاح debug.keystore (نفس البصمة APK_CERT):
+          // التحديث بينزل فوق النسخ المنصّبة، بس بدون debuggable وبدون WebView debugging
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file(System.getenv("HOME") + "/.android/debug.keystore")
+                      storePassword "android"
+                      keyAlias "androiddebugkey"
+                      keyPassword "android"
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                  }
+              }
+          }
+          EOF
+
+      - name: Build APK
         working-directory: mobile/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
 
       - name: Check signature
         run: |
-          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs mobile/android/app/build/outputs/apk/debug/app-debug.apk | tee certs.txt
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs mobile/android/app/build/outputs/apk/release/app-release.apk | tee certs.txt
           grep -qi "$APK_CERT" certs.txt || { echo "::error::wrong signature, not published"; exit 1; }
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: yalla-customer-apk
-          path: mobile/android/app/build/outputs/apk/debug/*.apk
+          path: mobile/android/app/build/outputs/apk/release/*.apk
 
       - name: Publish to Release
         uses: softprops/action-gh-release@v2
@@ -105,7 +131,7 @@ jobs:
           tag_name: customer-${{ inputs.target || 'latest' }}
           name: تطبيق الزبون — ${{ inputs.target == 'test' && 'نسخة تجربة' || 'آخر نسخة' }}
           prerelease: ${{ inputs.target == 'test' }}
-          files: mobile/android/app/build/outputs/apk/debug/*.apk
+          files: mobile/android/app/build/outputs/apk/release/*.apk
           make_latest: ${{ inputs.target != 'test' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

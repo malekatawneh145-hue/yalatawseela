@@ -139,7 +139,7 @@
    if(r.error){
     selfCancel=false;ok.disabled=false;ok.textContent='تأكيد الإلغاء';
     var m=r.error.message||'';
-    if(window.toast)toast(m.indexOf('nothing_to_cancel')>-1?'ما في طلب بتقدر تلغيه (يمكن بلشت الرحلة)':'ما زبط الإلغاء، جرّب مرة ثانية',3500);
+    if(window.toast)toast(m.indexOf('trip_started')>-1?'الرحلة بلّشت، ما عاد ينفع الإلغاء':m.indexOf('nothing_to_cancel')>-1?'ما في طلب بتقدر تلغيه (يمكن بلشت الرحلة)':'ما زبط الإلغاء، جرّب مرة ثانية',3500);
     return;
    }
    closeCx();
@@ -189,6 +189,8 @@
   try{
    var r=await sb.rpc('my_ride');
    if(window.ylNet)ylNet(!(r.error&&(!navigator.onLine||/fetch|network|load failed|timeout/i.test(r.error.message||''))));
+   // لا رحلة أبداً: نثبّت activeRide=false (مش undefined) حتى الشاشات الأخرى تقدر تظهر
+   if(!r.error && !r.data){window.activeRide=false;return;}
    if(r.error||!r.data)return;
    var x=r.data,s=x.status,done=s==='finished'||s==='cancelled';
    var text=TEXT[s];
@@ -219,6 +221,13 @@
    if(stl)stl.style.display=stale?'block':'none';
    document.body.classList.toggle('ride-on',!done);
    if(done){clearInterval(timerH);if(selfCancel||s==='finished')closeCx();}
+   // رحلة خلصت هلأ: منرجّع نموذج الطلب لوضعه الأول (كانت الوجهة والانطلاق القديمين يظلّوا لطلب تاني بالغلط)
+   if(done&&lastStatus&&lastStatus!=='finished'&&lastStatus!=='cancelled'){
+    window.noDestination=false;
+    if(window.setDest)try{setDest(null)}catch(e){}
+    var q0=document.getElementById('q');if(q0)q0.value='';
+    if(window._ylPickAuto!==false&&window.ylLocate)try{ylLocate(true)}catch(e){}
+   }
    else if(s!=='pending'||s!==lastStatus){
     // الكرت بينرسم بس إذا تغيّر شي فيه (مش موقع السيارة)، كان ينرسم كل 4 ثواني تحت إصبع الزبون
     var cs=JSON.stringify(x,function(k,v){if(k==='drv_lat'||k==='drv_lng')return v==null?v:Math.round(v*500)/500;return /_seen|seen_s|updated_at|path/.test(k)?undefined:v});
