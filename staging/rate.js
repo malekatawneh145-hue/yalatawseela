@@ -1,4 +1,4 @@
-// 🧪 staging: فاتورة نهاية الرحلة بهوية يلا توصيله + شاشة التقييم
+// فاتورة نهاية الرحلة بهوية يلا توصيله + شاشة التقييم
 (function(){
  var open=false;
  var BR='#0B5D2E', BRS='#E6F4EC', GOLD='#F5B301', INK='#1A2B21', MUTED='#637A6C', LINE='#E6ECE8';
@@ -61,35 +61,39 @@
 
  function el(tag,cls,text,parent){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e;}
  function money(n){try{return Number(n||0).toLocaleString('en');}catch(e){return String(Math.round(Number(n)||0));}}
- function invoiceNo(trip,dateStr){
+ function damParts(dateStr){
   var d=dateStr?new Date(dateStr):new Date();
   if(isNaN(d.getTime()))d=new Date();
-  var ymd=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+  try{
+   var parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Damascus',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);
+   var y=parts.find(function(p){return p.type==='year'}).value;
+   var m=parts.find(function(p){return p.type==='month'}).value;
+   var dd=parts.find(function(p){return p.type==='day'}).value;
+   return {y:y,m:m,d:dd,obj:d};
+  }catch(e){return {y:d.getFullYear(),m:String(d.getMonth()+1).padStart(2,'0'),d:String(d.getDate()).padStart(2,'0'),obj:d};}
+ }
+ function invoiceNo(trip,dateStr){
+  var p=damParts(dateStr);
   var s=String(trip||'DEMO0').replace(/-/g,'').slice(-5).toUpperCase();
-  return 'YT-'+ymd+'-'+s;
+  return 'YT-'+p.y+p.m+p.d+'-'+s;
  }
  function fmtWhen(dateStr){
   var d=dateStr?new Date(dateStr):new Date();
   if(isNaN(d.getTime()))d=new Date();
-  try{return d.toLocaleString('ar-SY-u-nu-latn',{dateStyle:'medium',timeStyle:'short'});}catch(e){return d.toISOString().slice(0,16).replace('T',' ');}
- }
-
- function demoData(id){
-  var now=new Date().toISOString();
-  if(id==='1')return {trip:'DEMO0001AB',name:'كابتن تجربة',car:'كيا سيراتو 2020 · أبيض · 12345',km:3.01,min:9,total:1200,discount:0,pickup_name:'شارع الحمراء',dest_name:'ساحة الأمويين',at:now};
-  if(id==='2')return {trip:'DEMO0002CD',name:'كابتن تجربة',car:'هيونداي أكسنت 2018 · فضي · 98765',km:7.45,min:23,total:3400,discount:600,promo_code:'WELCOME20',pickup_name:'جسر الرئيس',dest_name:'المزة فيلات غربية',at:now};
-  return null;
+  try{return d.toLocaleString('ar-SY-u-nu-latn',{timeZone:'Asia/Damascus',dateStyle:'medium',timeStyle:'short'});}catch(e){return d.toISOString().slice(0,16).replace('T',' ');}
  }
 
  async function enrichKm(x){
-  if(x.km!=null||!window.sb)return x;
+  // نجيب km و at من my_customer_trips (pending_rating ما بتعطي at ودايماً بيطلع تاريخ اليوم)
+  if(!window.sb)return x;
+  if(x.km!=null&&x.at)return x;
   try{
    var r=await Promise.race([
     sb.rpc('my_customer_trips'),
     new Promise(function(_,rj){setTimeout(function(){rj(new Error('t'))},3000)})
    ]);
-   var t=(r&&r.data||[]).find(function(y){return y.trip===x.trip||y.id===x.trip});
-   if(t&&t.km!=null)x.km=t.km;
+   var t=(r&&r.data||[]).find(function(y){return y.trip_id===x.trip});
+   if(t){if(x.km==null&&t.km!=null)x.km=t.km;if(!x.at&&t.at)x.at=t.at;}
   }catch(e){}
   return x;
  }
@@ -190,7 +194,6 @@
    var send=el('button','send','إرسال التقييم',c);send.type='button';send.disabled=true;
    var skip=el('button','skip','مش هلأ',c);skip.type='button';
    send.onclick=async function(){
-    if(/^DEMO/.test(x.trip)){close();if(window.toast)toast('🧪 تجربة — ما انبعت شي للسيرفر');return;}
     send.disabled=true;send.textContent='عم نبعت...';
     var r=await sb.rpc('rate_trip',{p_trip:x.trip,p_stars:stars,p_note:noteText(),p_block:cb.checked});
     if(r.error){send.disabled=false;send.textContent='إرسال التقييم';if(window.toast)toast('ما انبعت، جرّب كمان مرة');return;}
@@ -206,13 +209,6 @@
   document.body.appendChild(w);
  }
 
- // عرض ببيانات وهمية: فقط على staging (ما بيشتغل بالتطبيق الحقيقي)
- // الفحص على pathname فقط (مش hash ولا query) لحتى ما ينزل غلط على الحقيقي
- (function(){
-  if(location.pathname.indexOf('/staging/')===-1)return;
-  var m=/[?&]invoice=([12])(?:&|$)/.exec(location.search);
-  if(m){var d=demoData(m[1]);if(d)setTimeout(function(){show(d)},100);}
- })();
 
  var lastRide=0,lastAsk=0,asking=false;
  async function ask(){

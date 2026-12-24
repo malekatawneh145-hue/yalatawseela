@@ -50,7 +50,8 @@
   };
 
   function calcFare(){
-    var F=window.FARE||{opening_fee:140,min_fare:200,free_km:2,per_km:140};
+    if(!window.FARE)return null; // الأسعار لسا ما وصلت
+    var F=window.FARE;
     var base=+F.opening_fee;
     var minFare=+F.min_fare;
     var waitFare=0; // ما في أجرة على الوقت
@@ -74,7 +75,7 @@
     window.tripPrice=fare;
     window.paymentMethod='cash';
     var el=document.getElementById('ylFareVal');
-    if(el)el.textContent=Number(fare).toLocaleString('en');
+    if(el){if(fare==null)el.textContent='عم نحسب السعر'; else el.textContent=Number(fare).toLocaleString('en');}
   }
 
   window.selectedTier='economy';
@@ -206,7 +207,15 @@
   // الزبون رفض إذن الموقع (أو ما قدرنا نجيبه): شرح بسيط + يحدد مكانه بإيده
   var helpShown=false;
   function locationHelp(denied){
-    if(helpShown||!window.ylSheet)return;helpShown=true;
+    if(helpShown||!window.ylSheet)return;
+    // لا نغطّي رحلة شغّالة. undefined = حالة ابتدائية، نجرّب 6 مرات كل ثانية ثم نعرض
+    if(window.activeRide===true)return;
+    if(window.activeRide===undefined){
+      if(!locationHelp._t)locationHelp._t=0;
+      if(locationHelp._t<6){locationHelp._t++;setTimeout(function(){locationHelp(denied)},1000);return;}
+      // بعد 6 ثواني لم تصل الحالة: نعرض
+    }
+    helpShown=true;
     var s=ylSheet(denied?'الموقع مسكّر':'ما قدرنا نلاقي موقعك');
     var p=document.createElement('p');p.style.cssText='margin:0 0 12px;font:600 15px Cairo,sans-serif;color:var(--muted);white-space:pre-line';
     p.textContent=denied?'مشان الكابتن يعرف وين يجي، فعّل الموقع للتطبيق:\n• من إعدادات المتصفح ← الأذونات ← الموقع ← سماح\n• أو حدد مكانك على الخريطة بإيدك هلأ':'تأكد إن الـ GPS شغّال بالموبايل، أو حدد مكانك على الخريطة.';
@@ -226,6 +235,7 @@
       if(moved){stop();return}
       if(a>=best)return;best=a;
       var ll=[p.coords.latitude,p.coords.longitude];mine=ll;window.setPick(ll);
+      window._ylPickAuto=true;window._ylPickAt=Date.now();
       if(me){me.setLatLng(ll);meAcc.setLatLng(ll).setRadius(a)}
       if(window.map)window.map.setView(ll,window.map.getZoom());
       if($('msg'))$('msg').textContent=a>100?'موقعك تقريبي (± '+Math.round(a)+' متر). اسحب الخريطة لتحط الدبوس بمكانك بالزبط':'تم تحديد موقعك بدقة ✅';
@@ -258,6 +268,8 @@
       }
       var acc=Math.round(p.coords.accuracy||0);
       if($('msg'))$('msg').textContent=acc>100?'موقعك تقريبي (± '+acc+' متر). اسحب الخريطة لتحط الدبوس بمكانك بالزبط':'تم تحديد موقعك الحالي تلقائياً';
+      // الانطلاق جاي من GPS (مش تحديد يدوي): منسمح بتحديثه تلقائياً إذا قدُم
+      window._ylPickAuto=true;window._ylPickAt=Date.now();
       updatePriceUI();
       if(acc>100)refine(ll);
     },function(err){
@@ -267,6 +279,7 @@
   }
 
   if($('fab'))$('fab').onclick=function(){locateMe(false);};
+  window.ylLocate=locateMe;
 
   var activeInput=null;
   function openSearchMenu(list,targetInput){
@@ -407,6 +420,7 @@
     var lat=ll.lat!==undefined?ll.lat:ll[0];
     var lng=ll.lng!==undefined?ll.lng:ll[1];
     window.pickupLatLng=[lat,lng];
+    window._ylPickAuto=false; // تحديد يدوي افتراضاً؛ locateMe بيرجّعها true بعد ما يستدعينا
     updatePriceUI();
     if(!window.map)return;
     if(pickM)pickM.setLatLng([lat,lng]);
@@ -748,8 +762,8 @@ window.routeFareNow=function(){
 function getBaseSyrianFare(){
   var rf=window.routeFareNow();
   if(rf!=null)return rf;
-  // الأسعار من إعدادات الإدارة (fare_settings) مش أرقام ثابتة
-  var F = window.FARE || { opening_fee: 140, min_fare: 200, free_km: 2, per_km: 140 };
+  if(!window.FARE)return null; // الأسعار لسا ما وصلت
+  var F = window.FARE;
   var base = +F.opening_fee, minFare = +F.min_fare;
   var stopSec = Number(window.stoppedSeconds || 0);
   if (!stopSec && window.stoppedMinutes) {
@@ -774,9 +788,10 @@ function applyTierAndFare(tier){
   window.selectedTier = chosen;
 
   var rawFare = getBaseSyrianFare();
-  var finalFare = chosen === 'standard'
-    ? Math.round(rawFare * (Number(window.tierMultiplier) || 1.3))
-    : Math.round(rawFare); // الحد الأدنى من الإعدادات انحسب جوّا getBaseSyrianFare
+  var finalFare = rawFare == null ? null
+    : chosen === 'standard'
+      ? Math.round(rawFare * (Number(window.tierMultiplier) || 1.3))
+      : Math.round(rawFare); // الحد الأدنى من الإعدادات انحسب جوّا getBaseSyrianFare
 
   window.tripPrice = finalFare;
 
@@ -791,7 +806,7 @@ function applyTierAndFare(tier){
 
   var fv = document.getElementById('ylFareVal');
   if (fv) {
-    fv.textContent = Number(finalFare).toLocaleString('en');
+    fv.textContent = finalFare == null ? 'عم نحسب السعر' : Number(finalFare).toLocaleString('en');
   }
   return finalFare;
 }
@@ -835,15 +850,17 @@ document.addEventListener('click', function(e){
 
 // === no price when no destination ===
 (function(){var c=document.createElement('style');c.textContent='#ylFareVal.approx::after{content:" تقريباً";font-size:.72em;font-weight:600;opacity:.75}';document.head.appendChild(c);})();
+// بالإنجليزي lang-en بيترجم النص، فالمقارنة لازم تكون مع الترجمة وإلا بيصير تجاذب لا نهائي (المراقبان يتقاتلان)
+function MT(){return window.ylT?window.ylT('حسب العداد'):'حسب العداد'}
 setInterval(function(){
   if(document.hidden)return; // التطبيق بالخلفية: ما في داعي
   document.querySelectorAll('#ylFareVal').forEach(function(el){
     var p=el.parentElement;
-    if(window.noDestination===true&&el.textContent.trim()!=='حسب العداد')el.textContent='حسب العداد';
+    if(window.noDestination===true&&el.textContent.trim()!==MT())el.textContent=MT();
     // السعر مع وجهة تقريبي
     el.classList.toggle('approx',window.noDestination!==true&&/\d/.test(el.textContent));
     if(!el.dataset.obs){el.dataset.obs=1;
-      new MutationObserver(function(){if(window.noDestination===true&&el.textContent.trim()!=='حسب العداد')el.textContent='حسب العداد';}).observe(el,{childList:true,characterData:true,subtree:true});}
+      new MutationObserver(function(){if(window.noDestination===true&&el.textContent.trim()!==MT())el.textContent=MT();}).observe(el,{childList:true,characterData:true,subtree:true});}
   });
 },300);
 

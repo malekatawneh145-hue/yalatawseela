@@ -197,6 +197,15 @@ window.normSyPhone = function (v) {
 
   sb.auth.onAuthStateChange(function (ev, session) {
     if (ev === 'PASSWORD_RECOVERY') { recovering = true; newpass(); return; }
+    // انتهت الجلسة (خروج بجهاز تاني، حساب موقوف، توكن خرب): منرجّع شاشة الدخول بدل ما يضل عالخريطة وكل شي يفشل
+    if (ev === 'SIGNED_OUT') {
+      recovering = false;
+      window.activeRide = false;
+      document.body.classList.remove('ride-on');
+      box.style.display = 'flex';
+      login();
+      return;
+    }
     if (session && !recovering) box.style.display = 'none';
   });
 
