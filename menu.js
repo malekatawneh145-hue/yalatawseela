@@ -387,7 +387,7 @@
       y.disabled = true;
       var r = await sb.rpc('request_account_deletion', { p_app: 'passenger', p_reason: null });
       if (r.error) { y.disabled = false; if (window.toast) toast('ما زبط، جرّب كمان مرة'); return; }
-      s.close(); if (window.ylPushOff) await ylPushOff(); await sb.auth.signOut(); wipeLocal(); await ylMsg('انحذف حسابك. شكراً إنك جرّبت يلا توصيله.'); location.reload();
+      s.close(); if (window.ylPushOff) await ylPushOff(); await safeSignOut(); wipeLocal(); await ylMsg('انحذف حسابك. شكراً إنك جرّبت يلا توصيله.'); location.reload();
     };
     s.c.append(t, y, n);
   };
@@ -457,9 +457,18 @@
 
   // خروج أو حذف حساب: منمسح الأماكن المحفوظة من الموبايل (ما تروح لحساب تاني يفوت بعدين)
   function wipeLocal() { ['yl_saved', 'yl_saved_names', 'yl_recent', 'yl_pn'].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); }
+  // النت مقطوع: signOut بيفشل قبل ما يمسح الجلسة المحلية، فالموبايل بيضل مسجَّل دخول — منمسحها محلياً بكل الأحوال
+  async function safeSignOut() {
+    var r = null;
+    try { r = await sb.auth.signOut(); } catch (e) { r = { error: e }; }
+    if (r && r.error) {
+      try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+      try { localStorage.removeItem('yl-passenger-auth'); } catch (e) {}
+    }
+  }
   p.querySelector('#lo').onclick = async function () {
     if (window.ylPushOff) await ylPushOff();
-    await sb.auth.signOut(); wipeLocal();
+    await safeSignOut(); wipeLocal();
     closeMenu();
     location.reload();
   };

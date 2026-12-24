@@ -260,7 +260,7 @@
     if(mainQ)mainQ.value='بدون وجهة محددة';
     dq.value='';
     hideOverlay();
-    var fv=document.getElementById('ylFareVal');if(fv)fv.textContent='حسب العداد';
+    var fv=document.getElementById('ylFareVal');if(fv)fv.textContent=window.ylT?window.ylT('حسب العداد'):'حسب العداد';
     if(document.getElementById('msg'))document.getElementById('msg').textContent='';
   };
 

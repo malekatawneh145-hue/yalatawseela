@@ -7,6 +7,13 @@
   function keyFor(uid) { return 'yl_inv_welcome_' + uid; }
   async function check() {
     if (shown || !window.sb) return;
+    // لا نغطّي رحلة شغّالة ولا طلب معلّق (pending/accepted/coming/arrived/started)
+    var active = window.activeRide;
+    if (active === true) return;
+    // اسأل my_ride مباشرة لتأكيد، لأن activeRide ممكن تكون undefined أو لسا ما وصلت
+    var mr = await sb.rpc('my_ride');
+    if (mr.error) return; // بدون تأكيد، لا نعرض
+    if (mr.data && ['pending','accepted','coming','arrived','started'].indexOf(mr.data.status) > -1) return;
     var u = (await sb.auth.getUser()).data.user;
     if (!u) return;
     try { if (localStorage.getItem(keyFor(u.id))) return; } catch (e) { return; }
@@ -15,6 +22,8 @@
     if (r.error) return;
     var hasTrip = (r.data || []).some(function (t) { return t.status === 'finished'; });
     if (hasTrip) { mark(u.id); return; }
+    // إعادة فحص قبل العرض
+    if (window.activeRide === true) return;
     // نجيب النص من app_config
     var t = await sb.from('app_config').select('value').eq('key', 'invite_text').maybeSingle();
     var intro = (t.data && t.data.value) || 'ابعت كودك لأصحابك واستفيدوا مع بعض من يلا توصيله.';
